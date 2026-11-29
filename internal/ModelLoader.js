@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.24.0
-* @commitid 4f62670
-* @builddate 2026-11-20T20:22:02.123Z
+* @version v0.25.0
+* @commitid 1b29031
+* @builddate 2026-11-29T20:44:22.326Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -43,9 +43,9 @@ physical world space, also add locomotion methods like pinch to teleport.
 or generate from primitive shapes of use vox formats for voxels or
 lego-styles.
 */
-import { C as isManipulationActionEnabled, E as ManipulationAction, F as getUIPresentationObject, G as Script, H as resumeTransformScripts, M as collectUIRoots, N as getUIElementKind, O as objectIsDescendantOf, P as getUIPresentationBounds, R as isUIElement, S as isHandleAction, T as normalizeRotationAxis, U as suspendTransformScripts, W as MeshScript, _ as getSemanticControl, a as closeDropdownsOutside, f as measureUICardContentHeight, j as cloneUIStyle, l as UICard, n as updatePanelBackfaceVisibility, o as UIScrollView, p as measureUICardMinContentWidth, q as isDefaultScriptMethod, r as UIDropdown, u as getResolvedUICardSize, v as isSemanticControl, w as normalizeManipulationConfig, x as cloneScaleOptions, y as isSemanticControlDisabled } from "./PanelBackfaceVisibility.js";
+import { C as isManipulationActionEnabled, E as ManipulationAction, F as getUIPresentationObject, G as MeshScript, J as isDefaultScriptMethod, K as Script, M as collectUIRoots, N as getUIElementKind, O as objectIsDescendantOf, P as getUIPresentationBounds, R as isUIElement, S as isHandleAction, T as normalizeRotationAxis, U as resumeTransformScripts, W as suspendTransformScripts, _ as getSemanticControl, a as closeDropdownsOutside, f as measureUICardContentHeight, j as cloneUIStyle, l as UICard, n as updatePanelBackfaceVisibility, o as UIScrollView, p as measureUICardMinContentWidth, r as UIDropdown, u as getResolvedUICardSize, v as isSemanticControl, w as normalizeManipulationConfig, x as cloneScaleOptions, y as isSemanticControlDisabled } from "./PanelBackfaceVisibility.js";
 import { a as HAND_JOINT_IDX_CONNECTION_MAP, d as XR_BLOCKS_ASSETS_PATH, n as DEFAULT_DEVICE_CAMERA_WIDTH, r as HAND_BONE_IDX_CONNECTION_MAP } from "./constants.js";
-import { f as Hands, h as deepMerge, l as SimulatorOptions, m as deepFreeze$1, p as HAND_JOINT_NAMES } from "./HandPoses.js";
+import { _ as deepMerge, d as SimulatorOptions, g as deepFreeze$1, h as HAND_JOINT_NAMES, l as SIMULATOR_PLANE_TRACKING_MODES, m as Hands } from "./HandPoses.js";
 import { c as isWebGPUBackendActive, i as disposeObjectTree, l as isWebGPURenderer, o as RendererHolder, r as disposeObjectChildren, s as assertWebGLRenderer, t as disposeMaterial, u as isSerializerRenderer } from "./ThreeDisposal.js";
 import { i as ensureWebGPUUIMaterials, w as glslFloat } from "./PanelMaterialFactory.js";
 import { t as RETICLE_GRADIENT_START_RATIO } from "./ReticleConstants.js";
@@ -558,23 +558,31 @@ function partToInteractionContent(part) {
 	console.warn("Unsupported Gemini query part dropped from the input:", part);
 	return null;
 }
+/**
+* Wraps interaction content blocks in a `user_input` step for v1 compatibility.
+*/
+function toUserInputSteps(blocks) {
+	return blocks.length > 0 ? [{
+		type: "user_input",
+		content: blocks
+	}] : null;
+}
 function buildInteractionInput(input) {
 	if (!("type" in input)) return input.prompt;
 	switch (input.type) {
 		case "text": return input.text;
-		case "base64": return [{
-			type: "image",
-			mime_type: input.mimeType ?? "image/png",
-			data: input.base64
-		}];
-		case "uri":
-		case "multiPart": {
-			const blocks = (input.type === "uri" ? [{ fileData: {
-				fileUri: input.uri,
-				mimeType: input.mimeType
-			} }, ...input.text ? [{ text: input.text }] : []] : input.parts ?? []).map(partToInteractionContent).filter((block) => block !== null);
-			return blocks.length > 0 ? blocks : null;
+		case "base64": {
+			const block = partToInteractionContent({ inlineData: {
+				mimeType: input.mimeType ?? "image/png",
+				data: input.base64
+			} });
+			return block ? toUserInputSteps([block]) : null;
 		}
+		case "uri":
+		case "multiPart": return toUserInputSteps((input.type === "uri" ? [{ fileData: {
+			fileUri: input.uri,
+			mimeType: input.mimeType
+		} }, ...input.text ? [{ text: input.text }] : []] : input.parts ?? []).map(partToInteractionContent).filter((block) => block !== null));
 		default: return null;
 	}
 }
@@ -677,7 +685,7 @@ var Gemini = class extends BaseAIModel {
 			try {
 				if (!isRunning()) throw new DOMException("Live session start cancelled.", "AbortError");
 				console.log("Connecting with params:", connectParams);
-				const liveClient = this.options.tokenProvider ? await this.createLiveClient() : this.ai;
+				const liveClient = await this.createLiveClient();
 				if (!isRunning()) throw new DOMException("Live session start cancelled.", "AbortError");
 				const connection = liveClient.live.connect(connectParams);
 				connection.then((lateSession) => {
@@ -710,12 +718,15 @@ var Gemini = class extends BaseAIModel {
 		});
 		return this.liveSessionPromise;
 	}
-	/** Creates a Live-only client with a fresh ephemeral token when configured. */
+	/** Creates a Live-only client using an ephemeral token or API key. */
 	async createLiveClient() {
-		if (!this.options.tokenProvider) return this.ai;
+		if (!GoogleGenAI) throw new Error("The '@google/genai' module is not loaded.");
+		if (!this.options.tokenProvider) return new GoogleGenAI({
+			apiKey: this.options.apiKey || "X",
+			httpOptions: { apiVersion: "v1beta" }
+		});
 		const token = await this.options.tokenProvider();
 		if (typeof token !== "string" || token.length === 0) throw new Error("Gemini tokenProvider must return a non-empty token.");
-		if (!GoogleGenAI) throw new Error("The '@google/genai' module is not loaded.");
 		return new GoogleGenAI({
 			apiKey: token,
 			httpOptions: { apiVersion: "v1alpha" }
@@ -811,21 +822,24 @@ var Gemini = class extends BaseAIModel {
 	async generate(prompt, type = "image", systemInstruction = "Generate an image", model = GEMINI_DEFAULT_IMAGE_MODEL) {
 		if (!this.isAvailable()) return;
 		let contents;
-		if (Array.isArray(prompt)) contents = prompt.map((item) => {
-			if (typeof item === "string") {
-				if (item.startsWith("data:image/")) {
-					const [header, data] = item.split(",");
-					const mimeType = header.split(";")[0].split(":")[1];
-					return partToInteractionContent({ inlineData: {
-						mimeType,
-						data
-					} });
+		if (Array.isArray(prompt)) {
+			const wrapped = toUserInputSteps(prompt.map((item) => {
+				if (typeof item === "string") {
+					if (item.startsWith("data:image/")) {
+						const [header, data] = item.split(",");
+						const mimeType = header.split(";")[0].split(":")[1];
+						return partToInteractionContent({ inlineData: {
+							mimeType,
+							data
+						} });
+					}
+					return partToInteractionContent({ text: item });
 				}
-				return partToInteractionContent({ text: item });
-			}
-			return partToInteractionContent(item);
-		}).filter((block) => block !== null);
-		else contents = prompt;
+				return partToInteractionContent(item);
+			}).filter((block) => block !== null));
+			if (!wrapped) return;
+			contents = wrapped;
+		} else contents = prompt;
 		const params = {
 			model,
 			input: contents,
@@ -4627,6 +4641,8 @@ var Options = class {
 			...this.webgpuOptions,
 			forceWebGL: getUrlParamBool("forceWebGL", false)
 		};
+		const planeTrackingUrlParam = getUrlParameter("simulatorPlaneTracking");
+		if (planeTrackingUrlParam && SIMULATOR_PLANE_TRACKING_MODES.includes(planeTrackingUrlParam)) this.simulator.planeTracking.mode = planeTrackingUrlParam;
 		if (getUrlParamBool("xrAutomation")) this.enableAutomationMode();
 	}
 	/**
@@ -13575,7 +13591,7 @@ const UI_THEME_STYLE_ROLES = /* @__PURE__ */ new Set([
 const grayGlassTheme = createThemeSnapshot({
 	colors: {
 		surface: "rgba(25, 25, 25, 0.88)",
-		raisedSurface: "rgba(255, 255, 255, 0.1)",
+		raisedSurface: "rgba(225, 226, 232, 0.04)",
 		primary: "#e1e2e8",
 		primaryText: "#111318",
 		text: "#e1e2e8",
@@ -16925,7 +16941,7 @@ var PlaneDetector = class extends Script {
 	}
 	/**
 	* Removes a `Plane` mesh from the scene and disposes of its resources.
-	* @param xrPlane - The WebXR plane object to remove.
+	* @param xrPlane - The WebXR or simulator plane object to remove.
 	*/
 	_removePlaneMesh(xrPlane) {
 		const planeMesh = this._detectedPlanes.get(xrPlane);
@@ -16978,14 +16994,38 @@ var PlaneDetector = class extends Script {
 	}
 	_addSimulatorPlaneMesh(plane) {
 		const planeMesh = new DetectedPlane(null, this._debugMaterial || new THREE.MeshBasicMaterial({ visible: false }), plane);
+		if (plane.lastChangedTime !== void 0) this._lastChangedTimes.set(planeMesh, plane.lastChangedTime);
 		this._detectedPlanes.set(plane, planeMesh);
 		this.add(planeMesh);
 		return planeMesh;
 	}
+	_updateSimulatorPlaneMesh(planeMesh, plane) {
+		planeMesh.simulatorPlane = plane;
+		planeMesh.label = plane.label || plane.type;
+		planeMesh.orientation = plane.type;
+		planeMesh.position.copy(plane.position);
+		planeMesh.quaternion.copy(plane.quaternion);
+		const prevChangedTime = this._lastChangedTimes.get(planeMesh);
+		if (plane.lastChangedTime === void 0 || prevChangedTime === void 0 || plane.lastChangedTime !== prevChangedTime) {
+			const newShape = new THREE.Shape(plane.polygon);
+			const newGeometry = new THREE.ShapeGeometry(newShape);
+			newGeometry.rotateX(Math.PI / 2);
+			planeMesh.geometry.dispose();
+			planeMesh.geometry = newGeometry;
+			if (plane.lastChangedTime !== void 0) this._lastChangedTimes.set(planeMesh, plane.lastChangedTime);
+			else this._lastChangedTimes.delete(planeMesh);
+		}
+	}
 	setSimulatorPlanes(planes) {
 		this.usingSimulatorPlanes = true;
-		for (const plane of Array.from(this._detectedPlanes.keys())) this._removePlaneMesh(plane);
-		for (const plane of planes) this._addSimulatorPlaneMesh(plane);
+		const planesToRemove = new Set(this._detectedPlanes.keys());
+		for (const plane of planes) {
+			planesToRemove.delete(plane);
+			const existing = this._detectedPlanes.get(plane);
+			if (existing) this._updateSimulatorPlaneMesh(existing, plane);
+			else this._addSimulatorPlaneMesh(plane);
+		}
+		for (const plane of planesToRemove) this._removePlaneMesh(plane);
 	}
 	clearSimulatorPlanes() {
 		if (!this.usingSimulatorPlanes) return;
@@ -18471,7 +18511,7 @@ async function placeOnHorizontalSurface(objectToPlace, camera, scene, planes, me
 		}
 		lastAttemptElapsed = elapsed;
 		lastEvaluatedPlanes = horizontalPlanes;
-		lastPlaneChangedTimes = horizontalPlanes.map((plane) => plane.xrPlane?.lastChangedTime ?? 0);
+		lastPlaneChangedTimes = horizontalPlanes.map((plane) => plane.xrPlane?.lastChangedTime ?? plane.simulatorPlane?.lastChangedTime ?? 0);
 		const collidableObjects = [];
 		const collectObstacles = (child) => {
 			if (!child.visible || child.userData.xrblocksPrivate === true) return;
@@ -18638,7 +18678,7 @@ const ZERO_VECTOR = new THREE.Vector3();
 const xrPlanePolygonCache = /* @__PURE__ */ new WeakMap();
 function havePlanesChanged(current, prevPlanes, prevChangedTimes) {
 	if (!prevPlanes || !prevChangedTimes || current.length !== prevPlanes.length) return true;
-	for (let i = 0; i < current.length; i++) if (current[i] !== prevPlanes[i] || (current[i].xrPlane?.lastChangedTime ?? 0) !== prevChangedTimes[i]) return true;
+	for (let i = 0; i < current.length; i++) if (current[i] !== prevPlanes[i] || (current[i].xrPlane?.lastChangedTime ?? current[i].simulatorPlane?.lastChangedTime ?? 0) !== prevChangedTimes[i]) return true;
 	return false;
 }
 function getLocalPolygon(plane) {

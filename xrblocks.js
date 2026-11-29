@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.24.0
-* @commitid 4f62670
-* @builddate 2026-11-20T20:22:02.123Z
+* @version v0.25.0
+* @commitid 1b29031
+* @builddate 2026-11-29T20:44:22.326Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -44,12 +44,12 @@ or generate from primitive shapes of use vox formats for voxels or
 lego-styles.
 */
 import { t as __exportAll } from "./internal/rolldown-runtime.js";
-import { A as UIElement, D as getObjectTargetPoint, E as ManipulationAction, F as getUIPresentationObject, G as Script, K as ScriptMixin, O as objectIsDescendantOf, R as isUIElement, V as TransformScript, W as MeshScript, b as registerSemanticControl, k as traverseUtil, l as UICard, o as UIScrollView, r as UIDropdown, w as normalizeManipulationConfig } from "./internal/PanelBackfaceVisibility.js";
+import { A as UIElement, D as getObjectTargetPoint, E as ManipulationAction, F as getUIPresentationObject, G as MeshScript, H as TransformScript, K as Script, O as objectIsDescendantOf, b as registerSemanticControl, k as traverseUtil, l as UICard, o as UIScrollView, q as ScriptMixin, r as UIDropdown, w as normalizeManipulationConfig } from "./internal/PanelBackfaceVisibility.js";
 import { $ as AudioPlayer, $n as xrDepthMeshPhysicsOptions, $t as defaultAnchorStorageKey, A as AnchorManager, An as getFingerJoint, Ar as Gemini, At as Context, B as loadingSpinnerManager, Bn as getPalmWidth, Br as getUrlParamFloat, Bt as FORWARD, C as enableAcceleratedRaycast, Cn as clamp01, Cr as DeviceCameraOptions, Ct as XRButton, D as PoseJointName, Dn as getFingerBendAngles, Dr as xrDeviceCameraUserOptions, Dt as ScriptsManager, E as DetectedBodyPose, En as getBoneVectors, Er as xrDeviceCameraUserContinuousOptions, Et as WaitFrame, F as DetectedPlane, Fn as getFingertipPalmDistance, Fr as GeminiOptions, G as SpeechSynthesizer, Gn as getThumbOpposition, Gr as parseBase64DataURL, Gt as InputOptions, H as RadixSplatManager, Hn as getThumbBendAngles, Hr as getUrlParameter, Ht as RIGHT, I as ObjectDetector, In as getPalmNormal, Ir as OpenAIOptions, It as faceCameraQuaternion, J as SOUND_PRESETS, Jn as LayersOptions, Jt as RENDERER_BACKENDS, K as SpeechRecognizer, Kn as getThumbStraightness, Kr as print, Kt as InteractionOptions, L as DetectedObject, Ln as getPalmPose, Lr as clamp, Lt as faceCameraSlerpAlpha, M as LocalStorageAnchorStore, Mn as getFingerSpread, Mr as GEMINI_DEFAULT_FLASH_MODEL, Mt as DepthMesh, N as anchorCapability, Nn as getFingerStraightness, Nr as GEMINI_DEFAULT_IMAGE_MODEL, Nt as Interaction, O as MeshDetector, On as getFingerCurl, Or as AI, Ot as ScriptsManagerEventType, P as PlaneDetector, Pn as getFingertipDistance, Pr as GEMINI_DEFAULT_LIVE_MODEL, Q as BackgroundMusic, Qn as xrDepthMeshOptions, Qt as AnchorsOptions, R as placeObjectAtIntersectionFacingTarget, Rn as getPalmRight, Rr as getColorHex, Rt as BACK, S as disposeBVH, Sn as average, Sr as DEFAULT_RGB_TO_DEPTH_PARAMS, St as XRPass, T as HumanRecognizer, Tn as getAdjacentFingerSpreads, Tr as xrDeviceCameraEnvironmentOptions, Tt as WebXRSessionManager, U as RadixSplatObject, Un as getThumbCurl, Ur as getVec4ByColorString, Ut as UP, V as callInitWithDependencyInjection, Vn as getRelativeBoneAngles, Vr as getUrlParamInt, Vt as LEFT, W as CoreSound, Wn as getThumbDirection, Wr as lerp, Wt as ZERO_VECTOR3, X as CategoryVolumes, Xn as DepthMeshOptions, Xt as XRTransitionOptions, Y as SoundSynthesizer, Yn as HandsOptions, Yt as ReticleOptions, Z as VolumeCategory, Zn as DepthOptions, Zt as WorldOptions, _ as FaceRecognizer, _n as WebXRHandContext, _r as getDeviceCameraWorldFromView, _t as OcclusionPass, a as SPLAT_EXTENSIONS, an as MeshDetectionOptions, ar as SceneVisibilityOptions, at as User, b as _getBvhImportStatus, bn as HeuristicGestureRecognizer, br as transformRgbUvToWorld, bt as XRReferenceSpaceCache, c as SIMULATOR_HAND_POSE_ROTATIONS, cn as SpeechRecognizerOptions, cr as StreamState, ct as Reticles, d as resolveSimulatorRotationsFromKeypoints, dn as LightingOptions, dr as assertDeviceCameraTarget, dt as GazeController, en as SegmentationOptions, er as xrDepthMeshVisualizationOptions, et as AudioListener, f as SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, fn as StrokeRecognitionOptions, fr as cropImage, ft as GamepadController, g as Segmenter, gn as GestureRecognitionOptions, gr as getDeviceCameraWorldFromClip, gt as OcclusionUtils, h as World, hn as HeuristicHeadGestureRecognizer, hr as getDeviceCameraClipFromView, ht as Depth, i as GLTF_EXTENSIONS, in as ObjectsOptions, ir as SceneSetOfMarkOptions, it as GestureRecognition, j as SimulatorAnchor, jn as getFingerPalmAlignment, jr as AIOptions, jt as SceneDetector, k as DetectedMesh, kn as getFingerDirection, kr as OpenAI, kt as Registry, l as applySimulatorHandPoseRotationConstraints, ln as SpeechSynthesizerOptions, lr as VideoStream, lt as MouseController, m as Core, mn as HeadGestureRecognitionOptions, mr as getCameraParametersSnapshot, n as ensureSceneSparkRenderer, nn as HumansOptions, nr as ContextOptions, nt as Lighting, o as getGroupBoundingBox, on as SplatsOptions, or as ScreenshotSynthesizer, ot as ActiveControllers, p as parseSimulatorHandPoseRotations, pn as OneDollarUnistrokeRecognizer, pr as detectDeviceCameraTarget, pt as GamepadBindings, q as SpatialAudio, qn as getThumbVerticalDirection, qr as urlParams, qt as Options, r as SparkRendererHolder, rn as PlanesOptions, rr as SceneOptions, rt as ui, s as getModelFileExtension, sn as SoundOptions, sr as XRDeviceCamera, st as Input, t as ModelLoader, tn as FacesOptions, tr as resolveSerializerRenderer, tt as Physics, u as resolveSimulatorHandPoseRotations, un as PhysicsOptions, ur as DEVICE_CAMERA_PARAMETERS, ut as HeadGestureRecognition, v as DetectedFace, vn as WebXRHandPoseEstimator, vr as isDeviceCameraPoseAvailable, vt as DepthTextures, w as isBVHReady, wn as estimateHandScale, wr as xrDeviceCameraEnvironmentContinuousOptions, wt as WebXRSessionEventType, x as applyBVH, xn as FINGER_ORDER, xr as intrinsicsToProjectionMatrix, xt as XREffects, y as FaceLandmarkName, yn as HAND_INDEX_TO_LABEL, yr as resolveDeviceCameraTarget, yt as registerDebugGlobals, z as LoadingSpinnerManager, zn as getPalmUp, zr as getUrlParamBool, zt as DOWN } from "./internal/ModelLoader.js";
 import { a as HAND_JOINT_IDX_CONNECTION_MAP, c as OCCLUDABLE_ITEMS_LAYER, d as XR_BLOCKS_ASSETS_PATH, i as HAND_JOINT_COUNT, l as RIGHT_VIEW_ONLY_LAYER, n as DEFAULT_DEVICE_CAMERA_WIDTH, o as LEFT_VIEW_ONLY_LAYER, r as HAND_BONE_IDX_CONNECTION_MAP, s as NUM_HANDS, t as DEFAULT_DEVICE_CAMERA_HEIGHT, u as VIEW_DEPTH_GAP } from "./internal/constants.js";
-import { a as SetSimulatorModeEvent, c as SimulatorMode, d as Handedness, f as Hands, i as ShowSimulatorInstructionsEvent, l as SimulatorOptions, n as SimulatorHandPose, o as SimulatorHandPoseChangeRequestEvent, p as HAND_JOINT_NAMES, r as SetSimulatorHandPhysicsEvent, s as SetSimulatorEnvironmentEvent, t as SIMULATOR_HAND_POSE_NAMES, u as Keycodes } from "./internal/HandPoses.js";
+import { a as ShowSimulatorInstructionsEvent, c as SetSimulatorEnvironmentEvent, d as SimulatorOptions, f as Keycodes, h as HAND_JOINT_NAMES, i as SetSimulatorHandPhysicsEvent, l as SIMULATOR_PLANE_TRACKING_MODES, m as Hands, n as SimulatorHandPose, o as SetSimulatorModeEvent, p as Handedness, r as SetSimulatorPlaneTrackingModeEvent, s as SimulatorHandPoseChangeRequestEvent, t as SIMULATOR_HAND_POSE_NAMES, u as SimulatorMode } from "./internal/HandPoses.js";
 import { a as disposeRenderableResources, i as disposeObjectTree, l as isWebGPURenderer, n as disposeMeshResources, o as RendererHolder, r as disposeObjectChildren, s as assertWebGLRenderer, t as disposeMaterial, u as isSerializerRenderer } from "./internal/ThreeDisposal.js";
-import { a as UIOverlay, i as UIText, t as UITextInput } from "./internal/UITextInput.js";
+import { a as UIPanel, i as UIText, o as UIButton, s as UIOverlay, t as UITextInput } from "./internal/UITextInput.js";
 import * as THREE from "three";
 //#region src/agent/Context.ts
 /**
@@ -2272,138 +2272,137 @@ var VisibilityTransition = class extends TransformScript {
 	}
 };
 //#endregion
-//#region src/ui/components/UIButton.ts
-/** A semantic button that activates after a valid captured press and release. */
-var UIButton = class extends UIElement {
-	constructor({ label, icon, ariaLabel, disabled = false, onClick, children, ...options } = {}) {
-		if (typeof disabled !== "boolean") throw new Error("UIButton disabled must be a boolean.");
-		if (children?.length && (label !== void 0 || icon !== void 0)) throw new Error("UIButton convenience label/icon content cannot be combined with children.");
-		if (!ariaLabel && !label) throw new Error("UIButton requires ariaLabel when it has no text label.");
-		super("button", {
-			...options,
-			children
-		});
-		this.name = "UIButton";
-		this._disabled = false;
-		this._label = label;
-		this._icon = icon;
-		this._ariaLabel = ariaLabel;
-		this._disabled = disabled;
-		this.onClick = onClick;
-		registerSemanticControl(this, {
-			kind: "button",
-			isDisabled: () => this._disabled,
-			activate: () => this.onClick?.()
-		});
-	}
-	get label() {
-		return this._label;
-	}
-	set label(value) {
-		this.assertConvenienceContent(value);
-		const previous = this._label;
-		this._label = value;
-		try {
-			this.assertAccessibleName();
-		} catch (error) {
-			this._label = previous;
-			throw error;
-		}
-		this.markUIDirty();
-	}
-	get icon() {
-		return this._icon;
-	}
-	set icon(value) {
-		this.assertConvenienceContent(value);
-		this._icon = value;
-		this.assertAccessibleName();
-		this.markUIDirty();
-	}
-	get ariaLabel() {
-		return this._ariaLabel ?? this._label;
-	}
-	set ariaLabel(value) {
-		const previous = this._ariaLabel;
-		this._ariaLabel = value;
-		try {
-			this.assertAccessibleName();
-		} catch (error) {
-			this._ariaLabel = previous;
-			throw error;
-		}
-		this.markUIDirty();
-	}
-	get disabled() {
-		return this._disabled;
-	}
-	set disabled(value) {
-		if (typeof value !== "boolean") throw new Error("UIButton disabled must be a boolean.");
-		if (value === this._disabled) return;
-		this._disabled = value;
-		this.markUIDirty();
-	}
-	onObjectSelectStart(event) {
-		event.stopPropagation();
-		event.stopGlobalPropagation();
-	}
-	onObjectSelectEnd(event) {
-		event.stopPropagation();
-		event.stopGlobalPropagation();
-	}
-	add(...objects) {
-		if (objects.some(isUIElement) && (this._label !== void 0 || this._icon !== void 0)) throw new Error("UIButton convenience label/icon content cannot be combined with children.");
-		return super.add(...objects);
-	}
-	assertConvenienceContent(value) {
-		if (this.children.some(isUIElement) && value !== void 0) throw new Error("UIButton convenience label/icon content cannot be combined with children.");
-	}
-	assertAccessibleName() {
-		if (!this._ariaLabel && !this._label) throw new Error("UIButton requires an accessible name.");
-	}
-};
-//#endregion
 //#region src/ui/components/UIExitButton.ts
 const DEFAULT_EXIT_BUTTON_STYLE = Object.freeze({
-	position: "absolute",
-	top: -48,
-	left: 0,
-	width: 36,
-	height: 36,
-	borderRadius: 18,
-	backgroundColor: "rgba(30, 30, 36, 0.92)",
-	borderColor: "rgba(255, 255, 255, 0.25)",
-	borderWidth: 1.5,
-	color: "#ffffff",
-	fontSize: 16,
-	fontWeight: "bold",
+	position: "relative",
+	width: "100%",
+	height: 56,
+	alignSelf: "stretch",
+	flexShrink: 0,
+	flexDirection: "row",
 	justifyContent: "center",
-	alignItems: "center"
+	alignItems: "center",
+	gap: 8,
+	paddingTop: 0,
+	paddingRight: 0,
+	paddingBottom: 0,
+	paddingLeft: 0,
+	borderRadius: 36,
+	borderWidth: 0,
+	borderColor: "transparent",
+	borderAlign: "outside",
+	backgroundColor: "rgba(255, 154, 154, 0.16)",
+	color: "#e1e2e8",
+	fontSize: 16,
+	fontWeight: "normal",
+	lineHeight: "24px",
+	whiteSpace: "nowrap",
+	":hover": Object.freeze({
+		backgroundColor: "rgba(255, 154, 154, 0.24)",
+		color: "#e1e2e8",
+		borderWidth: 0,
+		borderColor: "transparent"
+	}),
+	":active": Object.freeze({
+		backgroundColor: "rgba(255, 154, 154, 0.3)",
+		color: "#e1e2e8",
+		borderWidth: 0,
+		borderColor: "transparent"
+	}),
+	":focus": Object.freeze({
+		backgroundColor: "rgba(255, 154, 154, 0.16)",
+		color: "#e1e2e8",
+		borderColor: "#e1e2e8",
+		borderWidth: 2
+	}),
+	":disabled": Object.freeze({
+		backgroundColor: "rgba(225, 226, 232, 0.07)",
+		color: "#a5a6ac",
+		borderWidth: 0,
+		borderColor: "transparent"
+	})
 });
+function mergeExitButtonStyle(style) {
+	if (!style) return { ...DEFAULT_EXIT_BUTTON_STYLE };
+	const paddingOverrides = style.padding !== void 0 ? {
+		paddingTop: style.paddingTop ?? style.padding,
+		paddingRight: style.paddingRight ?? style.padding,
+		paddingBottom: style.paddingBottom ?? style.padding,
+		paddingLeft: style.paddingLeft ?? style.padding
+	} : void 0;
+	return {
+		...DEFAULT_EXIT_BUTTON_STYLE,
+		...style,
+		...paddingOverrides,
+		":hover": {
+			...DEFAULT_EXIT_BUTTON_STYLE[":hover"],
+			...style[":hover"]
+		},
+		":active": {
+			...DEFAULT_EXIT_BUTTON_STYLE[":active"],
+			...style[":active"]
+		},
+		":focus": {
+			...DEFAULT_EXIT_BUTTON_STYLE[":focus"],
+			...style[":focus"]
+		},
+		":disabled": {
+			...DEFAULT_EXIT_BUTTON_STYLE[":disabled"],
+			...style[":disabled"]
+		}
+	};
+}
 /**
-* A standard circular exit button for XR overlays and cards.
-* Uses dependency injection to resolve the active `WebXRSessionManager`
-* and cleanly end the session when clicked.
+* An in-panel pill exit button placed at the bottom of XR cards and overlays.
+* Uses dependency injection to resolve the active `WebXRSessionManager`,
+* collapsing out of layout outside WebXR sessions unless `alwaysVisible` is set,
+* and cleanly ending the session when clicked.
 */
-var UIExitButton = class extends UIButton {
+var UIExitButton = class UIExitButton extends UIButton {
 	static {
 		this.optionalDependencies = { sessionManager: WebXRSessionManager };
 	}
-	constructor({ label = "X", ariaLabel = "Exit XR", pointerEvents = "auto", style, onClick, onExit, sessionManager, ...rest } = {}) {
-		const mergedStyle = {
-			...DEFAULT_EXIT_BUTTON_STYLE,
-			...style
-		};
+	static {
+		this.instances = /* @__PURE__ */ new Set();
+	}
+	static {
+		this._alwaysVisible = false;
+	}
+	/**
+	* Live global override that keeps all `UIExitButton` instances visible and
+	* in-flow even outside an active WebXR session (for desktop simulator previews).
+	*/
+	static get alwaysVisible() {
+		return UIExitButton._alwaysVisible;
+	}
+	static set alwaysVisible(value) {
+		UIExitButton._alwaysVisible = Boolean(value);
+		UIExitButton.syncTrackedInstances();
+	}
+	static syncTrackedInstances() {
+		for (const ref of UIExitButton.instances) {
+			const instance = ref.deref();
+			if (!instance) UIExitButton.instances.delete(ref);
+			else instance.syncVisibility();
+		}
+	}
+	constructor({ label, ariaLabel, alwaysVisible = false, pointerEvents = "auto", style, visible, onClick, onExit, sessionManager, ...rest } = {}) {
+		const resolvedLabel = label === void 0 && !rest.children?.length ? "Exit app" : label;
+		const resolvedAriaLabel = ariaLabel ?? (resolvedLabel || "Exit app");
+		const activeDisplay = style?.display && style.display !== "none" ? style.display : "flex";
+		const shouldShow = UIExitButton._alwaysVisible || alwaysVisible || visible === true || Boolean(sessionManager?.currentSession);
+		const mergedStyle = mergeExitButtonStyle(style);
+		mergedStyle.display = shouldShow ? activeDisplay : "none";
 		super({
-			label,
-			ariaLabel,
+			label: resolvedLabel,
+			ariaLabel: resolvedAriaLabel,
 			pointerEvents,
 			style: mergedStyle,
 			onClick: () => {
 				this.handleExit(onClick);
 			},
 			...rest,
-			visible: false
+			visible: shouldShow
 		});
 		this.name = "UIExitButton";
 		this.onSessionStart = () => {
@@ -2413,14 +2412,24 @@ var UIExitButton = class extends UIButton {
 			this.syncVisibility();
 		};
 		this._onExit = onExit;
+		this.instanceAlwaysVisible = alwaysVisible;
+		this.explicitVisible = visible;
+		this.activeDisplay = activeDisplay;
+		this.instanceRef = new WeakRef(this);
+		for (const ref of UIExitButton.instances) if (!ref.deref()) UIExitButton.instances.delete(ref);
+		UIExitButton.instances.add(this.instanceRef);
 		if (sessionManager) this.setSessionManager(sessionManager);
 	}
 	init(dependencies = {}) {
+		UIExitButton.instances.add(this.instanceRef);
 		if (dependencies.sessionManager) this.setSessionManager(dependencies.sessionManager);
+		else this.syncVisibility();
 	}
 	dispose() {
+		UIExitButton.instances.delete(this.instanceRef);
 		this.sessionManager?.removeEventListener("sessionstart", this.onSessionStart);
 		this.sessionManager?.removeEventListener("sessionend", this.onSessionEnd);
+		this.sessionManager = void 0;
 		super.dispose();
 	}
 	async handleExit(customOnClick) {
@@ -2438,6 +2447,11 @@ var UIExitButton = class extends UIButton {
 			if (!(error instanceof Error && error.message === "No session to end")) console.error("Failed to end XR session", error);
 		}
 	}
+	syncVisibility() {
+		const shouldShow = UIExitButton._alwaysVisible || this.instanceAlwaysVisible || this.explicitVisible === true || Boolean(this.sessionManager?.currentSession);
+		this.visible = shouldShow;
+		this.style.display = shouldShow ? this.activeDisplay : "none";
+	}
 	setSessionManager(sessionManager) {
 		this.sessionManager?.removeEventListener("sessionstart", this.onSessionStart);
 		this.sessionManager?.removeEventListener("sessionend", this.onSessionEnd);
@@ -2445,9 +2459,6 @@ var UIExitButton = class extends UIButton {
 		sessionManager.addEventListener("sessionstart", this.onSessionStart);
 		sessionManager.addEventListener("sessionend", this.onSessionEnd);
 		this.syncVisibility();
-	}
-	syncVisibility() {
-		this.visible = !!this.sessionManager?.currentSession;
 	}
 };
 //#endregion
@@ -2541,15 +2552,6 @@ var UIImage = class extends UIElement {
 		if (value === this._src) return;
 		this._src = value;
 		this.markUIDirty();
-	}
-};
-//#endregion
-//#region src/ui/components/UIPanel.ts
-/** A passive flex-layout and visual grouping element. */
-var UIPanel = class extends UIElement {
-	constructor(options = {}) {
-		super("panel", options);
-		this.name = "UIPanel";
 	}
 };
 //#endregion
@@ -2695,15 +2697,19 @@ function quantize(value, min, max, step) {
 //#region src/ui/components/UIToggle.ts
 /** An on/off switch that flips after a valid captured press and release. */
 var UIToggle = class extends UIElement {
-	constructor({ ariaLabel, checked = false, disabled = false, onChange, ...options }) {
+	constructor({ ariaLabel, checked = false, disabled = false, offLabel = "Off", onLabel = "On", onChange, ...options }) {
 		if (!ariaLabel) throw new Error("UIToggle requires ariaLabel.");
 		validateBoolean("checked", checked);
 		validateBoolean("disabled", disabled);
+		validateString("offLabel", offLabel);
+		validateString("onLabel", onLabel);
 		super("toggle", options);
 		this.name = "UIToggle";
 		this.ariaLabel = ariaLabel;
 		this._checked = checked;
 		this._disabled = disabled;
+		this._offLabel = offLabel;
+		this._onLabel = onLabel;
 		this.onChange = onChange;
 		registerSemanticControl(this, {
 			kind: "button",
@@ -2733,6 +2739,24 @@ var UIToggle = class extends UIElement {
 		this._disabled = value;
 		this.markUIDirty();
 	}
+	get offLabel() {
+		return this._offLabel;
+	}
+	set offLabel(value) {
+		validateString("offLabel", value);
+		if (value === this._offLabel) return;
+		this._offLabel = value;
+		this.markUIDirty();
+	}
+	get onLabel() {
+		return this._onLabel;
+	}
+	set onLabel(value) {
+		validateString("onLabel", value);
+		if (value === this._onLabel) return;
+		this._onLabel = value;
+		this.markUIDirty();
+	}
 	onObjectSelectStart(event) {
 		event.stopPropagation();
 		event.stopGlobalPropagation();
@@ -2744,6 +2768,9 @@ var UIToggle = class extends UIElement {
 };
 function validateBoolean(property, value) {
 	if (typeof value !== "boolean") throw new Error(`UIToggle ${property} must be a boolean.`);
+}
+function validateString(property, value) {
+	if (typeof value !== "string") throw new Error(`UIToggle ${property} must be a string.`);
 }
 //#endregion
 //#region src/ui/components/UIProgress.ts
@@ -3599,6 +3626,7 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES: () => SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES,
 	SIMULATOR_HAND_POSE_NAMES: () => SIMULATOR_HAND_POSE_NAMES,
 	SIMULATOR_HAND_POSE_ROTATIONS: () => SIMULATOR_HAND_POSE_ROTATIONS,
+	SIMULATOR_PLANE_TRACKING_MODES: () => SIMULATOR_PLANE_TRACKING_MODES,
 	SOUND_PRESETS: () => SOUND_PRESETS,
 	SceneDetector: () => SceneDetector,
 	SceneOptions: () => SceneOptions,
@@ -3615,6 +3643,7 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	SetSimulatorEnvironmentEvent: () => SetSimulatorEnvironmentEvent,
 	SetSimulatorHandPhysicsEvent: () => SetSimulatorHandPhysicsEvent,
 	SetSimulatorModeEvent: () => SetSimulatorModeEvent,
+	SetSimulatorPlaneTrackingModeEvent: () => SetSimulatorPlaneTrackingModeEvent,
 	ShowSimulatorInstructionsEvent: () => ShowSimulatorInstructionsEvent,
 	SimulatorAnchor: () => SimulatorAnchor,
 	SimulatorHandPose: () => SimulatorHandPose,
@@ -3797,6 +3826,6 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	xrDeviceCameraUserOptions: () => xrDeviceCameraUserOptions
 }));
 //#endregion
-export { AI, AIOptions, ActiveControllers, Agent, AnchorManager, AnchoredObjects, AnchorsOptions, AudioListener, AudioPlayer, BACK, BackgroundMusic, CategoryVolumes, Context, ContextOptions, Core, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, Depth, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, FINGER_ORDER, FORWARD, FaceCamera, FaceLandmarkName, FaceRecognizer, FacesOptions, FollowHead, FollowObject, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadBindings, GamepadController, GazeController, Gemini, GeminiOptions, GenerateSkyboxTool, GestureRecognition, GestureRecognitionOptions, GetWeatherTool, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, Handedness, Hands, HandsOptions, HeadGestureRecognition, HeadGestureRecognitionOptions, HeuristicGestureRecognizer, HeuristicHeadGestureRecognizer, HumanRecognizer, HumansOptions, Input, InputOptions, Interaction, InteractionOptions, Keycodes, LEFT, LEFT_VIEW_ONLY_LAYER, LayerManager, LayersOptions, Lighting, LightingOptions, LoadingSpinnerManager, LocalStorageAnchorStore, ManipulationAction, MediaPipeHandContext, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelLoader, ModelViewer, MouseController, NUM_HANDS, OCCLUDABLE_ITEMS_LAYER, ObjectDetector, ObjectsOptions, OcclusionPass, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, Physics, PhysicsOptions, PlaneDetector, PlanesOptions, PoseJointName, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixSplatManager, RadixSplatObject, Registry, ReticleOptions, Reticles, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SOUND_PRESETS, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventType, SegmentCategory, SegmentationOptions, Segmenter, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, ShowSimulatorInstructionsEvent, SimulatorAnchor, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorMode, SimulatorOptions, SkyboxAgent, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StreamState, StrokeRecognizer, StylizedFace, TensorFlowHandPoseEstimator, Tool, TransformScript, UIButton, UICard, UIDropdown, UIElement, UIExitButton, UIIcon, UIImage, UIOverlay, UIPanel, UIProgress, UIScrollView, UISlider, UIText, UITextInput, UIToggle, UP, User, VIEW_DEPTH_GAP, VideoFileStream, VideoLayer, VideoStream, VisibilityTransition, VolumeCategory, WaitFrame, WebXRHandContext, WebXRHandPoseEstimator, WebXRSessionEventType, WebXRSessionManager, World, WorldOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user, visualizeDepth, visualizeDepthMap, world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
+export { AI, AIOptions, ActiveControllers, Agent, AnchorManager, AnchoredObjects, AnchorsOptions, AudioListener, AudioPlayer, BACK, BackgroundMusic, CategoryVolumes, Context, ContextOptions, Core, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, Depth, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, FINGER_ORDER, FORWARD, FaceCamera, FaceLandmarkName, FaceRecognizer, FacesOptions, FollowHead, FollowObject, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadBindings, GamepadController, GazeController, Gemini, GeminiOptions, GenerateSkyboxTool, GestureRecognition, GestureRecognitionOptions, GetWeatherTool, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, Handedness, Hands, HandsOptions, HeadGestureRecognition, HeadGestureRecognitionOptions, HeuristicGestureRecognizer, HeuristicHeadGestureRecognizer, HumanRecognizer, HumansOptions, Input, InputOptions, Interaction, InteractionOptions, Keycodes, LEFT, LEFT_VIEW_ONLY_LAYER, LayerManager, LayersOptions, Lighting, LightingOptions, LoadingSpinnerManager, LocalStorageAnchorStore, ManipulationAction, MediaPipeHandContext, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelLoader, ModelViewer, MouseController, NUM_HANDS, OCCLUDABLE_ITEMS_LAYER, ObjectDetector, ObjectsOptions, OcclusionPass, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, Physics, PhysicsOptions, PlaneDetector, PlanesOptions, PoseJointName, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixSplatManager, RadixSplatObject, Registry, ReticleOptions, Reticles, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SIMULATOR_PLANE_TRACKING_MODES, SOUND_PRESETS, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventType, SegmentCategory, SegmentationOptions, Segmenter, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, SetSimulatorPlaneTrackingModeEvent, ShowSimulatorInstructionsEvent, SimulatorAnchor, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorMode, SimulatorOptions, SkyboxAgent, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StreamState, StrokeRecognizer, StylizedFace, TensorFlowHandPoseEstimator, Tool, TransformScript, UIButton, UICard, UIDropdown, UIElement, UIExitButton, UIIcon, UIImage, UIOverlay, UIPanel, UIProgress, UIScrollView, UISlider, UIText, UITextInput, UIToggle, UP, User, VIEW_DEPTH_GAP, VideoFileStream, VideoLayer, VideoStream, VisibilityTransition, VolumeCategory, WaitFrame, WebXRHandContext, WebXRHandPoseEstimator, WebXRSessionEventType, WebXRSessionManager, World, WorldOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user, visualizeDepth, visualizeDepthMap, world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
 
 //# sourceMappingURL=xrblocks.js.map

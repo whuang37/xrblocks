@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.25.0
-* @commitid 1b29031
-* @builddate 2026-11-29T20:44:22.326Z
+* @version v0.26.0
+* @commitid 30281f1
+* @builddate 2026-12-18T18:20:18.477Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -43,9 +43,9 @@ physical world space, also add locomotion methods like pinch to teleport.
 or generate from primitive shapes of use vox formats for voxels or
 lego-styles.
 */
-import { C as isManipulationActionEnabled, E as ManipulationAction, F as getUIPresentationObject, G as MeshScript, J as isDefaultScriptMethod, K as Script, M as collectUIRoots, N as getUIElementKind, O as objectIsDescendantOf, P as getUIPresentationBounds, R as isUIElement, S as isHandleAction, T as normalizeRotationAxis, U as resumeTransformScripts, W as suspendTransformScripts, _ as getSemanticControl, a as closeDropdownsOutside, f as measureUICardContentHeight, j as cloneUIStyle, l as UICard, n as updatePanelBackfaceVisibility, o as UIScrollView, p as measureUICardMinContentWidth, r as UIDropdown, u as getResolvedUICardSize, v as isSemanticControl, w as normalizeManipulationConfig, x as cloneScaleOptions, y as isSemanticControlDisabled } from "./PanelBackfaceVisibility.js";
+import { A as objectIsDescendantOf, B as isUIElement, C as cloneScaleOptions, D as normalizeRotationAxis, E as normalizeManipulationConfig, F as getUIElementKind, G as resumeTransformScripts, I as getUIPresentationBounds, J as Script, K as suspendTransformScripts, L as getUIPresentationObject, N as cloneUIStyle, O as ManipulationAction, P as collectUIRoots, T as isManipulationActionEnabled, X as isDefaultScriptMethod, a as closeDropdownsOutside, b as isSemanticControl, d as getResolvedUICardSize, l as CARD_ANCHORS, m as measureUICardMinContentWidth, n as updatePanelBackfaceVisibility, o as UIScrollView, p as measureUICardContentHeight, q as MeshScript, r as UIDropdown, u as UICard, v as getSemanticControl, w as isHandleAction, x as isSemanticControlDisabled, y as hasNonScriptSemanticControls } from "./PanelBackfaceVisibility.js";
 import { a as HAND_JOINT_IDX_CONNECTION_MAP, d as XR_BLOCKS_ASSETS_PATH, n as DEFAULT_DEVICE_CAMERA_WIDTH, r as HAND_BONE_IDX_CONNECTION_MAP } from "./constants.js";
-import { _ as deepMerge, d as SimulatorOptions, g as deepFreeze$1, h as HAND_JOINT_NAMES, l as SIMULATOR_PLANE_TRACKING_MODES, m as Hands } from "./HandPoses.js";
+import { C as Hands, E as deepMerge, T as deepFreeze$1, b as DEFAULT_ENVIRONMENTS, g as copySimulatorOptionsOverrides, h as SimulatorOptions, p as SIMULATOR_PLANE_TRACKING_MODES, w as HAND_JOINT_NAMES, x as EMPTY_SIMULATOR_ENVIRONMENT } from "./HandPoses.js";
 import { c as isWebGPUBackendActive, i as disposeObjectTree, l as isWebGPURenderer, o as RendererHolder, r as disposeObjectChildren, s as assertWebGLRenderer, t as disposeMaterial, u as isSerializerRenderer } from "./ThreeDisposal.js";
 import { i as ensureWebGPUUIMaterials, w as glslFloat } from "./PanelMaterialFactory.js";
 import { t as RETICLE_GRADIENT_START_RATIO } from "./ReticleConstants.js";
@@ -203,9 +203,9 @@ function parseBase64DataURL(dataURL) {
 }
 //#endregion
 //#region src/ai/AIOptions.ts
-const GEMINI_DEFAULT_FLASH_MODEL = "gemini-3.8-flash";
-const GEMINI_DEFAULT_LIVE_MODEL = "gemini-3.8-live";
-const GEMINI_DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1";
+const GEMINI_DEFAULT_FLASH_MODEL = "gemini-4-hydrogen";
+const GEMINI_DEFAULT_LIVE_MODEL = "gemini-4-live";
+const GEMINI_DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3";
 var GeminiOptions = class {
 	constructor() {
 		this.apiKey = "";
@@ -819,7 +819,7 @@ var Gemini = class extends BaseAIModel {
 		console.error("Failed to query with exponential backoff:", lastError);
 		return null;
 	}
-	async generate(prompt, type = "image", systemInstruction = "Generate an image", model = GEMINI_DEFAULT_IMAGE_MODEL) {
+	async generate(prompt, type = "image", systemInstruction = "Generate an image", model = GEMINI_DEFAULT_IMAGE_MODEL, options) {
 		if (!this.isAvailable()) return;
 		let contents;
 		if (Array.isArray(prompt)) {
@@ -840,14 +840,21 @@ var Gemini = class extends BaseAIModel {
 			if (!wrapped) return;
 			contents = wrapped;
 		} else contents = prompt;
+		const imageFormat = { type: "image" };
+		if (options?.aspectRatio !== void 0) imageFormat.aspect_ratio = options.aspectRatio;
+		if (options?.imageSize !== void 0) imageFormat.image_size = options.imageSize;
+		if (options?.mimeType !== void 0) imageFormat.mime_type = options.mimeType;
+		if (options?.background !== void 0) imageFormat.background = options.background;
 		const params = {
 			model,
 			input: contents,
 			system_instruction: systemInstruction,
-			response_format: [{ type: "image" }],
+			response_format: [imageFormat],
 			store: false
 		};
-		const interaction = await this.ai.interactions.create(params);
+		if (options?.thinkingLevel !== void 0) params.generation_config = { thinking_level: options.thinkingLevel };
+		if (options?.mimeType === "image/png" || options?.background !== void 0) params.api_version = "v1beta";
+		const interaction = options?.signal ? await this.ai.interactions.create(params, { signal: options.signal }) : await this.ai.interactions.create(params);
 		if (type === "image") for (const step of interaction.steps ?? []) {
 			if (step.type !== "model_output") continue;
 			for (const block of step.content ?? []) if (block.type === "image" && block.data) return "data:" + (block.mime_type || "image/png") + ";base64," + block.data;
@@ -1101,9 +1108,9 @@ var AI = class extends Script {
 	isLiveAvailable() {
 		return this.model && "isLiveAvailable" in this.model && this.model.isLiveAvailable();
 	}
-	async generate(prompt, type = "image", systemInstruction = "Generate an image", model) {
+	async generate(prompt, type = "image", systemInstruction = "Generate an image", model, options) {
 		if (!this.isAvailable()) throw new Error("AI is not available. Check if it's enabled and properly initialized.");
-		if (this.model instanceof Gemini) return this.model.generate(prompt, type, systemInstruction, model);
+		if (this.model instanceof Gemini) return this.model.generate(prompt, type, systemInstruction, model, options);
 		throw new Error(`${this.options.model} does not support generate().`);
 	}
 	/**
@@ -4461,6 +4468,9 @@ var WorldOptions = class {
 };
 //#endregion
 //#region src/core/Options.ts
+function hasDefaultSimulatorEnvironments(environments) {
+	return environments.length === DEFAULT_ENVIRONMENTS.length && environments.every((environment, index) => environment.name === DEFAULT_ENVIRONMENTS[index].name && environment.manifestPath === DEFAULT_ENVIRONMENTS[index].manifestPath);
+}
 const OPTIONAL_REFERENCE_SPACES = [
 	"local-floor",
 	"bounded-floor",
@@ -4597,6 +4607,7 @@ var Options = class {
 		this.splats = new SplatsOptions();
 		this.transition = new XRTransitionOptions();
 		this.camera = {
+			fov: 75,
 			near: .01,
 			far: 500
 		};
@@ -4623,6 +4634,7 @@ var Options = class {
 		this.fallbackToVR = true;
 		this._formFactor = "auto";
 		deepMerge(this, options);
+		if (options?.simulator instanceof SimulatorOptions) copySimulatorOptionsOverrides(this.simulator, options.simulator);
 		this.parseUrlParams();
 	}
 	parseUrlParams() {
@@ -4696,10 +4708,16 @@ var Options = class {
 		return this.enableSerializer(serializer);
 	}
 	/**
-	* Sets the session mode to VR and disables the simulator passthrough scene.
+	* Sets the session mode to VR and replaces the default simulator environments
+	* with an empty virtual environment (resetting `activeEnvironmentIndex` to
+	* `0`), unless custom simulator environments were already configured.
 	*/
 	enableVR() {
 		this.xrSessionMode = "immersive-vr";
+		if (hasDefaultSimulatorEnvironments(this.simulator.environments)) {
+			this.simulator.environments = [{ ...EMPTY_SIMULATOR_ENVIRONMENT }];
+			this.simulator.activeEnvironmentIndex = 0;
+		}
 		return this;
 	}
 	/**
@@ -5830,13 +5848,6 @@ const RESIZE_OVERSHOOT_RATIO = .045;
 const RESIZE_OVERSHOOT_MAX = .021;
 const _fixed = new THREE.Vector2();
 const _offset = new THREE.Vector3();
-const CARD_ANCHORS = {
-	left: 0,
-	bottom: 0,
-	center: .5,
-	right: 1,
-	top: 1
-};
 /** Captures and proposes corner Resize data for `UICard` owners. */
 var ResizeDriver = class {
 	constructor(timer) {
@@ -7097,6 +7108,10 @@ var Interaction = class {
 	isSelectingAt(object) {
 		for (const capture of this.captures.values()) if (captureSelects(capture, object)) return true;
 		return false;
+	}
+	/** Whether `controller` is selecting but started on nothing interactive. */
+	isSelectingNothing(controller) {
+		return this.captures.get(controller)?.kind === "none";
 	}
 	isHovered(object) {
 		for (const resolved of this.resolvedRays.values()) if (objectIsDescendantOf(resolved.target ?? resolved.surface, object)) return true;
@@ -8402,8 +8417,10 @@ var DepthMesh = class extends MeshScript {
 		return this.depthTextureMaterialUniforms;
 	}
 	/**
-	* Sets a custom material (such as a WebGPU NodeMaterial) and registers a
-	* callback to synchronize uniforms on depth updates.
+	* Sets a custom material (such as a ShaderMaterial or WebGPU NodeMaterial)
+	* and registers a callback to synchronize uniforms on depth updates.
+	* Existing uniforms on the material are preserved while missing depth
+	* texture uniforms are attached as live references.
 	*
 	* @param material - The material to apply to the depth mesh.
 	* @param onUpdate - Optional callback invoked whenever depth uniforms change.
@@ -8411,7 +8428,12 @@ var DepthMesh = class extends MeshScript {
 	setCustomMaterial(material, onUpdate) {
 		disposeMaterial(this.material);
 		material.visible = this.options.showDebugTexture || this.options.renderShadow;
-		if (this.depthTextureMaterialUniforms) material.uniforms = this.depthTextureMaterialUniforms;
+		if (this.depthTextureMaterialUniforms) {
+			const materialWithUniforms = material;
+			if (materialWithUniforms.uniforms && typeof materialWithUniforms.uniforms === "object") {
+				for (const [key, uniform] of Object.entries(this.depthTextureMaterialUniforms)) if (materialWithUniforms.uniforms[key] === void 0) materialWithUniforms.uniforms[key] = uniform;
+			} else materialWithUniforms.uniforms = { ...this.depthTextureMaterialUniforms };
+		}
 		this.material = material;
 		if (this.downsampledMesh) this.downsampledMesh.material = material;
 		this.customMaterialUpdateCallback = onUpdate;
@@ -8644,7 +8666,7 @@ function hasRenderableDescendant(object) {
 	}
 	return false;
 }
-function isDescendantOf$2(object, ancestor) {
+function isDescendantOf$3(object, ancestor) {
 	let current = object;
 	while (current) {
 		if (current === ancestor) return true;
@@ -9142,7 +9164,7 @@ function isObjectInLineOfSight({ camera, object, targetPoint, raycastTargets, oc
 	return raycaster.intersectObjects(raycastTargets, true).find((hit) => {
 		if (hit.distance >= targetDistance - 1e-4) return false;
 		if (isSemanticInternalObject(hit.object)) return false;
-		if (isDescendantOf$2(hit.object, object) || isDescendantOf$2(object, hit.object)) return false;
+		if (isDescendantOf$3(hit.object, object) || isDescendantOf$3(object, hit.object)) return false;
 		if (!isOpacityOccluding(hit.object, occlusionOpacityThreshold)) return false;
 		return isObjectVisible(hit.object);
 	}) === void 0;
@@ -9522,6 +9544,7 @@ const GLOBAL_HOOKS = Object.freeze([
 	"onXRSessionEnded",
 	"onSimulatorStarted"
 ]);
+const GLOBAL_HOOK_SET = new Set(GLOBAL_HOOKS);
 const INDEXED_HOOKS = Object.freeze([
 	...TARGETED_HOOKS,
 	...GLOBAL_HOOKS,
@@ -9554,12 +9577,18 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		this.initScriptFunction = initScriptFunction;
 		this.activeScripts = /* @__PURE__ */ new Set();
 		this.hookScripts = /* @__PURE__ */ new Map();
+		this.orderedGlobalHooks = /* @__PURE__ */ new Map();
+		this.dirtyGlobalHooks = /* @__PURE__ */ new Set();
 		this.pendingInitializations = /* @__PURE__ */ new Map();
 		this.seenScripts = /* @__PURE__ */ new Set();
+		this.sceneOrderScripts = [];
+		this.offSceneActiveScripts = /* @__PURE__ */ new Set();
 		this.interactionCandidates = /* @__PURE__ */ new Set();
 		this.failedScripts = /* @__PURE__ */ new Set();
 		this.syncPromises = [];
 		this.traversalStack = [];
+		this.scriptsToStart = [];
+		this.ancestorStack = [];
 		this.disposed = false;
 		this.catchExceptions = true;
 		this.isScript = (object) => object.isXRScript === true;
@@ -9588,14 +9617,6 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		};
 		this.invokeSemantic = (object, callback) => {
 			this.callTargeted([object], "semantic control callback", callback);
-		};
-		this.checkScript = (object) => {
-			if (object.xb?.manipulation || getSemanticControl(object) || this.hasTargetHandler(object, "direct-touch")) this.interactionCandidates.add(object);
-			if (object.isXRScript) {
-				const script = object;
-				this.seenScripts.add(script);
-				if (!this.activeScripts.has(script) && !this.failedScripts.has(script)) this.syncPromises.push(this.initScript(script));
-			}
 		};
 		this.callSelecting = (event) => {
 			this.callHook("onSelecting", (script) => script.onSelecting(event));
@@ -9686,11 +9707,41 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 	}
 	/**
 	* Initializes a script and adds it to the set of scripts which will receive
-	* callbacks. Concurrent calls share one initialization.
+	* callbacks. By default, uninitialized descendant scripts in its subtree are
+	* initialized bottom-up first. Concurrent calls share one initialization.
 	* @param script - The script to initialize
+	* @param options - Optional initialization behavior overrides.
 	* @returns A promise which resolves when the script is initialized.
 	*/
-	initScript(script) {
+	initScript(script, options) {
+		if (this.disposed) return Promise.reject(/* @__PURE__ */ new Error("ScriptsManager has been disposed."));
+		if (this.activeScripts.has(script) || this.failedScripts.has(script)) return SCRIPT_READY;
+		if (this.pendingInitializations.has(script)) return this.startScriptInit(script);
+		const includeDescendants = options?.includeDescendants ?? true;
+		if (includeDescendants && script.children.length > 0) this.initSubtreeDescendants(script);
+		const prerequisites = includeDescendants && this.pendingInitializations.size > 0 && script.children.length > 0 ? this.collectPendingDescendantPromises(script) : void 0;
+		return this.startScriptInit(script, prerequisites);
+	}
+	initSubtreeDescendants(root) {
+		const stack = [];
+		const postOrder = [];
+		for (let index = 0; index < root.children.length; index++) stack.push(root.children[index]);
+		while (stack.length > 0) {
+			const object = stack.pop();
+			if (object.userData.xrblocksPrivate === true) continue;
+			postOrder.push(object);
+			for (let index = 0; index < object.children.length; index++) stack.push(object.children[index]);
+		}
+		for (let index = postOrder.length - 1; index >= 0; index--) {
+			const object = postOrder[index];
+			if (!object.isXRScript) continue;
+			const descendant = object;
+			if (this.activeScripts.has(descendant) || this.failedScripts.has(descendant)) continue;
+			const prerequisites = !this.pendingInitializations.has(descendant) && this.pendingInitializations.size > 0 && descendant.children.length > 0 ? this.collectPendingDescendantPromises(descendant) : void 0;
+			this.startScriptInit(descendant, prerequisites);
+		}
+	}
+	startScriptInit(script, prerequisites) {
 		if (this.disposed) return Promise.reject(/* @__PURE__ */ new Error("ScriptsManager has been disposed."));
 		if (this.activeScripts.has(script)) return SCRIPT_READY;
 		if (this.failedScripts.has(script)) return SCRIPT_READY;
@@ -9701,6 +9752,7 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		}
 		const entry = {
 			script,
+			prerequisitesSettled: prerequisites && prerequisites.length > 0 ? Promise.allSettled(prerequisites) : void 0,
 			promise: SCRIPT_READY,
 			connection: "connected"
 		};
@@ -9712,25 +9764,29 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		let failed = false;
 		let initializationError;
 		try {
-			try {
-				await this.initScriptFunction(entry.script);
-			} catch (error) {
-				failed = true;
-				initializationError = error;
-				console.error(`An error occurred in script ${entry.script.name || entry.script.constructor.name} [init]:`, error);
-				if (entry.connection === "connected") this.failedScripts.add(entry.script);
-			}
-			if (entry.connection !== "connected") this.disposeScript(entry.script);
-			else if (!failed) {
-				this.activeScripts.add(entry.script);
-				this.failedScripts.delete(entry.script);
-				this.indexScript(entry.script);
+			if (entry.prerequisitesSettled) await entry.prerequisitesSettled;
+			if (entry.connection === "connected") {
+				try {
+					await this.initScriptFunction(entry.script);
+				} catch (error) {
+					failed = true;
+					initializationError = error;
+					console.error(`An error occurred in script ${entry.script.name || entry.script.constructor.name} [init]:`, error);
+					if (entry.connection === "connected") this.failedScripts.add(entry.script);
+				}
+				if (entry.connection !== "connected") this.disposeScript(entry.script);
+				else if (!failed) {
+					this.activeScripts.add(entry.script);
+					this.failedScripts.delete(entry.script);
+					this.indexScript(entry.script);
+				}
 			}
 		} finally {
 			if (this.pendingInitializations.get(entry.script) === entry) this.pendingInitializations.delete(entry.script);
 		}
 		if (entry.connection === "reconnected") {
-			await this.initScript(entry.script);
+			const prerequisites = this.pendingInitializations.size > 0 && entry.script.children.length > 0 ? this.collectPendingDescendantPromises(entry.script) : void 0;
+			await this.startScriptInit(entry.script, prerequisites);
 			return;
 		}
 		if (initializationError !== void 0) throw initializationError instanceof Error ? initializationError : new Error(String(initializationError));
@@ -9761,9 +9817,15 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		this.activeScripts.clear();
 		this.failedScripts.clear();
 		this.hookScripts.clear();
+		this.orderedGlobalHooks.clear();
+		this.dirtyGlobalHooks.clear();
 		this.seenScripts.clear();
+		this.sceneOrderScripts.length = 0;
+		this.offSceneActiveScripts.clear();
 		this.interactionCandidates.clear();
 		this.syncPromises.length = 0;
+		this.scriptsToStart.length = 0;
+		this.ancestorStack.length = 0;
 		this.disposalPromise = Promise.resolve().then(() => this.finishDisposal(scripts, pending));
 		return this.disposalPromise;
 	}
@@ -9795,16 +9857,98 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		run("afterDispose", () => this.afterDispose?.(script));
 		if (firstError) throw firstError;
 	}
-	scanScene(scene) {
+	collectPendingDescendantPromises(root) {
+		let prerequisites;
+		for (const [candidate, pending] of this.pendingInitializations) if (candidate !== root && isDescendantOf$2(candidate, root)) {
+			prerequisites ??= [];
+			prerequisites.push(pending.promise);
+		}
+		return prerequisites;
+	}
+	/**
+	* Scans the scene in left-to-right pre-order to collect direct-touch
+	* candidates and detect changes in deterministic scene-graph execution order
+	* for global hooks. Any newly discovered or disconnected-pending scripts are
+	* started in exact left-to-right bottom-up post-order from the collected list
+	* without a second scene traversal.
+	*/
+	scanScene(scene, hadOffSceneScripts) {
 		const stack = this.traversalStack;
+		const prevOrder = this.sceneOrderScripts;
+		const prevLength = prevOrder.length;
+		const scriptsToStart = this.scriptsToStart;
+		const checkNonScriptSemantic = hasNonScriptSemanticControls();
+		let sceneOrderIndex = 0;
+		let sceneOrderChanged = hadOffSceneScripts;
 		stack.length = 0;
+		scriptsToStart.length = 0;
 		stack.push(scene);
 		while (stack.length > 0) {
 			const object = stack.pop();
 			if (object.userData.xrblocksPrivate === true) continue;
-			this.checkScript(object);
-			for (let index = object.children.length - 1; index >= 0; index--) stack.push(object.children[index]);
+			const isScript = object.isXRScript === true;
+			if (object.xb?.manipulation || (isScript ? isSemanticControl(object) || this.hasTargetHandler(object, "direct-touch") : checkNonScriptSemantic && isSemanticControl(object))) this.interactionCandidates.add(object);
+			if (isScript) {
+				const script = object;
+				this.seenScripts.add(script);
+				if (sceneOrderIndex >= prevLength || prevOrder[sceneOrderIndex] !== script) {
+					prevOrder[sceneOrderIndex] = script;
+					sceneOrderChanged = true;
+				}
+				sceneOrderIndex++;
+				if (!this.activeScripts.has(script) && !this.failedScripts.has(script)) {
+					const pending = this.pendingInitializations.get(script);
+					if (pending && pending.connection !== "disconnected") this.syncPromises.push(pending.promise);
+					else scriptsToStart.push(script);
+				}
+			}
+			const children = object.children;
+			for (let index = children.length - 1; index >= 0; index--) stack.push(children[index]);
 		}
+		if (sceneOrderIndex !== prevLength) {
+			prevOrder.length = sceneOrderIndex;
+			sceneOrderChanged = true;
+		}
+		if (sceneOrderChanged) this.markActiveGlobalHooksDirty();
+		if (scriptsToStart.length > 0) this.startPendingScriptsBottomUp();
+	}
+	startPendingScriptsBottomUp() {
+		const scriptsToStart = this.scriptsToStart;
+		const ancestorStack = this.ancestorStack;
+		ancestorStack.length = 0;
+		try {
+			for (let index = 0; index < scriptsToStart.length; index++) {
+				const script = scriptsToStart[index];
+				while (ancestorStack.length > 0 && !isDescendantOf$2(script, ancestorStack[ancestorStack.length - 1])) this.startDiscoveredScript(ancestorStack.pop());
+				ancestorStack.push(script);
+			}
+			while (ancestorStack.length > 0) this.startDiscoveredScript(ancestorStack.pop());
+		} finally {
+			ancestorStack.length = 0;
+			scriptsToStart.length = 0;
+		}
+	}
+	startDiscoveredScript(script) {
+		const prerequisites = !this.pendingInitializations.get(script) && this.pendingInitializations.size > 0 && script.children.length > 0 ? this.collectPendingDescendantPromises(script) : void 0;
+		this.syncPromises.push(this.startScriptInit(script, prerequisites));
+	}
+	/**
+	* Uninitializes any active, pending, or failed scripts (and drops stale
+	* direct-touch candidates) that are no longer connected to `scene` (or were
+	* moved under an `xrblocksPrivate` subtree) without traversing the entire
+	* scene graph.
+	*/
+	pruneDisconnectedScripts(scene) {
+		if (this.disposed) return;
+		for (const script of this.activeScripts) if (!isConnectedToScene(script, scene)) this.uninitScript(script);
+		for (const script of this.pendingInitializations.keys()) if (!isConnectedToScene(script, scene)) this.uninitScript(script);
+		if (this.failedScripts.size > 0) {
+			for (const script of [...this.failedScripts]) if (!isConnectedToScene(script, scene)) {
+				this.failedScripts.delete(script);
+				this.disposeScript(script);
+			}
+		}
+		for (const candidate of this.interactionCandidates) if (!isConnectedToScene(candidate, scene)) this.interactionCandidates.delete(candidate);
 	}
 	/**
 	* Finds all scripts in the scene and initializes them or uninitializes them.
@@ -9814,9 +9958,11 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 	syncScriptsWithScene(scene) {
 		if (this.disposed) return Promise.reject(/* @__PURE__ */ new Error("ScriptsManager has been disposed."));
 		this.seenScripts.clear();
+		const hadOffSceneScripts = this.offSceneActiveScripts.size > 0;
+		this.offSceneActiveScripts.clear();
 		this.interactionCandidates.clear();
 		this.syncPromises.length = 0;
-		this.scanScene(scene);
+		this.scanScene(scene, hadOffSceneScripts);
 		for (const script of this.activeScripts) if (!this.seenScripts.has(script)) this.uninitScript(script);
 		for (const script of this.pendingInitializations.keys()) {
 			if (this.seenScripts.has(script)) continue;
@@ -9824,15 +9970,51 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 			if (pending) this.syncPromises.push(pending.promise);
 			this.uninitScript(script);
 		}
-		for (const script of [...this.failedScripts]) if (!this.seenScripts.has(script)) {
-			this.failedScripts.delete(script);
-			this.disposeScript(script);
+		if (this.failedScripts.size > 0) {
+			for (const script of [...this.failedScripts]) if (!this.seenScripts.has(script)) {
+				this.failedScripts.delete(script);
+				this.disposeScript(script);
+			}
 		}
 		return this.syncPromises.length === 0 ? NO_SCRIPT_CHANGES : Promise.allSettled(this.syncPromises);
 	}
+	markActiveGlobalHooksDirty() {
+		for (const hook of GLOBAL_HOOKS) {
+			const scripts = this.hookScripts.get(hook);
+			if (scripts && scripts.size > 0) this.dirtyGlobalHooks.add(hook);
+		}
+	}
+	rebuildOrderedGlobalHook(hook, scripts) {
+		this.dirtyGlobalHooks.delete(hook);
+		const ordered = [];
+		for (let index = 0; index < this.sceneOrderScripts.length; index++) {
+			const script = this.sceneOrderScripts[index];
+			if (scripts.has(script)) ordered.push(script);
+		}
+		if (this.offSceneActiveScripts.size > 0) {
+			for (const script of this.offSceneActiveScripts) if (scripts.has(script)) ordered.push(script);
+		}
+		this.orderedGlobalHooks.set(hook, ordered);
+		return ordered;
+	}
 	callHook(hook, callback) {
 		const scripts = this.hookScripts.get(hook);
-		if (scripts) this.callTargeted(scripts, hook, callback);
+		if (!scripts || scripts.size === 0) return;
+		if (this.sceneOrderScripts.length === 0) {
+			this.callTargeted(scripts, hook, callback);
+			return;
+		}
+		let ordered = this.orderedGlobalHooks.get(hook);
+		if (!ordered || this.dirtyGlobalHooks.has(hook)) ordered = this.rebuildOrderedGlobalHook(hook, scripts);
+		for (let index = 0; index < ordered.length; index++) {
+			const script = ordered[index];
+			if (!scripts.has(script)) continue;
+			try {
+				callback(script);
+			} catch (error) {
+				this.handleScriptError(error, script, hook);
+			}
+		}
 	}
 	hasOverriddenHook(script, hook) {
 		return !isDefaultScriptMethod(Reflect.get(script, hook));
@@ -9849,12 +10031,39 @@ var ScriptsManager = class extends THREE.EventDispatcher {
 		return scripts;
 	}
 	indexScript(script) {
-		for (const hook of INDEXED_HOOKS) if (this.hasOverriddenHook(script, hook)) this.getHookSet(hook).add(script);
+		for (const hook of INDEXED_HOOKS) if (this.hasOverriddenHook(script, hook)) {
+			this.getHookSet(hook).add(script);
+			if (GLOBAL_HOOK_SET.has(hook)) this.dirtyGlobalHooks.add(hook);
+		}
+		if (this.seenScripts.has(script)) {
+			if (this.hasTargetHandler(script, "direct-touch")) this.interactionCandidates.add(script);
+		} else this.offSceneActiveScripts.add(script);
 	}
 	unindexScript(script) {
-		for (const scripts of this.hookScripts.values()) scripts.delete(script);
+		for (const [hook, scripts] of this.hookScripts) if (scripts.delete(script) && GLOBAL_HOOK_SET.has(hook)) this.dirtyGlobalHooks.add(hook);
+		if (!script.xb?.manipulation && !isSemanticControl(script)) this.interactionCandidates.delete(script);
+		this.offSceneActiveScripts.delete(script);
 	}
 };
+function isConnectedToScene(object, scene) {
+	let current = object;
+	while (current) {
+		if (current.userData.xrblocksPrivate === true) return false;
+		if (current === scene) return true;
+		current = current.parent;
+	}
+	return false;
+}
+function isDescendantOf$2(object, ancestor) {
+	if (object.userData.xrblocksPrivate === true) return false;
+	let current = object.parent;
+	while (current) {
+		if (current.userData.xrblocksPrivate === true) return false;
+		if (current === ancestor) return true;
+		current = current.parent;
+	}
+	return false;
+}
 function controllerSelectEvent(controller) {
 	return {
 		source: getInteractionSource(controller, controller.inputSource?.hand ? "hand-ray" : controller.userData.isMouse ? "mouse" : "controller-ray"),
@@ -14929,6 +15138,7 @@ const SOUND_PRESETS = {
 		delay: 50
 	}]
 };
+const MIN_FADE_OUT_GAIN = 1e-5;
 var SoundSynthesizer = class extends Script {
 	constructor(..._args) {
 		super(..._args);
@@ -14959,17 +15169,21 @@ var SoundSynthesizer = class extends Script {
 			console.error("SoundSynthesizer: AudioContext not available. Cannot play tone.");
 			return;
 		}
+		if (!Number.isFinite(frequency) || !Number.isFinite(duration) || !Number.isFinite(volume) || duration <= 0) return;
+		const now = Math.max(0, this.audioContext.currentTime);
+		const stopTime = now + duration;
+		const safeVolume = Math.max(0, volume);
 		const oscillator = this.audioContext.createOscillator();
 		oscillator.type = waveformType;
-		oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+		oscillator.frequency.setValueAtTime(frequency, now);
 		const gainNode = this.audioContext.createGain();
-		gainNode.gain.setValueAtTime(volume, this.audioContext.currentTime);
+		gainNode.gain.setValueAtTime(safeVolume, now);
 		oscillator.connect(gainNode);
 		gainNode.connect(this.audioContext.destination);
-		oscillator.start();
-		const stopTime = this.audioContext.currentTime + duration;
-		const fadeOutTime = Math.max(.01, duration * .1);
-		gainNode.gain.exponentialRampToValueAtTime(1e-5, stopTime - fadeOutTime);
+		oscillator.start(now);
+		const fadeOutTime = Math.min(duration * .5, Math.max(.01, duration * .1));
+		const fadeOutEndTime = Math.max(now, now + (duration - fadeOutTime));
+		if (safeVolume > 0 && fadeOutEndTime > now) gainNode.gain.exponentialRampToValueAtTime(Math.min(safeVolume, MIN_FADE_OUT_GAIN), fadeOutEndTime);
 		oscillator.stop(stopTime);
 	}
 	/**
@@ -15292,7 +15506,7 @@ var SpeechSynthesizer = class extends Script {
 		this.onStartCallback = onStartCallback;
 		this.onEndCallback = onEndCallback;
 		this.onErrorCallback = onErrorCallback;
-		this.synth = window.speechSynthesis;
+		this.synth = typeof window !== "undefined" ? window.speechSynthesis : void 0;
 		this.voices = [];
 		this.isSpeaking = false;
 		this.debug = false;
@@ -15307,7 +15521,7 @@ var SpeechSynthesizer = class extends Script {
 				if (this.debug) console.log("SpeechSynthesizer: Selected voice:", this.selectedVoice.name);
 			} else console.warn("SpeechSynthesizer: No suitable default voice found.");
 		};
-		if (!this.synth) console.error("SpeechSynthesizer: Speech Synthesis API not supported.");
+		if (!this.synth) console.warn("SpeechSynthesizer: Speech Synthesis API not supported.");
 		else {
 			this.loadVoices();
 			if (this.synth.onvoiceschanged !== void 0) this.synth.onvoiceschanged = this.loadVoices;
@@ -16824,6 +17038,29 @@ var ObjectDetector = class extends Script {
 	}
 };
 //#endregion
+//#region src/world/planes/PlaneGeometry.ts
+/**
+* Builds an XZ-plane ShapeGeometry whose front-face normal points along +Y,
+* matching WebXR `XRPlane.planeSpace` and `SimulatorPlane` conventions while
+* preserving local `(x, 0, z)` polygon coordinates.
+*/
+function createPlaneGeometryFromXZ(polygon) {
+	const shape = new THREE.Shape(polygon.map((point) => new THREE.Vector2(point.x, -point.z)));
+	const geometry = new THREE.ShapeGeometry(shape);
+	geometry.rotateX(-Math.PI / 2);
+	return geometry;
+}
+/**
+* Builds an XZ-plane ShapeGeometry from 2D `(x, z)` simulator polygon points
+* with a `+Y` front-face normal.
+*/
+function createPlaneGeometryFromVector2(polygon) {
+	const shape = new THREE.Shape(polygon.map((point) => new THREE.Vector2(point.x, -point.y)));
+	const geometry = new THREE.ShapeGeometry(shape);
+	geometry.rotateX(-Math.PI / 2);
+	return geometry;
+}
+//#endregion
 //#region src/world/planes/DetectedPlane.ts
 /**
 * Represents a single detected plane in the XR environment. It's a THREE.Mesh
@@ -16837,18 +17074,8 @@ var DetectedPlane = class extends THREE.Mesh {
 	*/
 	constructor(xrPlane, material, simulatorPlane) {
 		let geometry;
-		if (xrPlane) {
-			const planePolygon = xrPlane.polygon;
-			const vertices = [];
-			for (const point of planePolygon) vertices.push(new THREE.Vector2(point.x, point.z));
-			const shape = new THREE.Shape(vertices);
-			geometry = new THREE.ShapeGeometry(shape);
-			geometry.rotateX(Math.PI / 2);
-		} else if (simulatorPlane) {
-			const shape = new THREE.Shape(simulatorPlane.polygon);
-			geometry = new THREE.ShapeGeometry(shape);
-			geometry.rotateX(Math.PI / 2);
-		}
+		if (xrPlane) geometry = createPlaneGeometryFromXZ(xrPlane.polygon);
+		else if (simulatorPlane) geometry = createPlaneGeometryFromVector2(simulatorPlane.polygon);
 		super(geometry, material);
 		this.xrPlane = xrPlane;
 		this.simulatorPlane = simulatorPlane;
@@ -16870,28 +17097,35 @@ var DetectedPlane = class extends THREE.Mesh {
 * API. It creates, updates, and removes `Plane` mesh objects in the scene.
 */
 var PlaneDetector = class extends Script {
-	constructor(..._args) {
-		super(..._args);
-		this._detectedPlanes = /* @__PURE__ */ new Map();
-		this._lastChangedTimes = /* @__PURE__ */ new WeakMap();
-		this.usingSimulatorPlanes = false;
-	}
 	static {
 		this.dependencies = {
 			options: WorldOptions,
 			rendererHolder: RendererHolder
 		};
 	}
+	constructor() {
+		super();
+		this._detectedPlanes = /* @__PURE__ */ new Map();
+		this._lastChangedTimes = /* @__PURE__ */ new WeakMap();
+		this.usingSimulatorPlanes = false;
+		this.xb = { pointerEvents: "none" };
+	}
 	/**
 	* Initializes the PlaneDetector.
 	*/
 	init({ options, rendererHolder }) {
 		this.renderer = rendererHolder.renderer;
-		if (options.planes.showDebugVisualizations) this._debugMaterial = new THREE.MeshBasicMaterial({
-			color: 16776960,
-			wireframe: true,
-			side: THREE.DoubleSide
-		});
+		if (options.planes.showDebugVisualizations) {
+			this.xb = {
+				...this.xb,
+				pointerEvents: "auto"
+			};
+			this._debugMaterial = new THREE.MeshBasicMaterial({
+				color: 16776960,
+				wireframe: true,
+				side: THREE.DoubleSide
+			});
+		}
 	}
 	/**
 	* Processes the XRFrame to update plane information.
@@ -16918,7 +17152,10 @@ var PlaneDetector = class extends Script {
 	* @param xrPlane - The new WebXR plane object.
 	*/
 	_addPlaneMesh(frame, xrPlane) {
-		const planeMesh = new DetectedPlane(xrPlane, this._debugMaterial || new THREE.MeshBasicMaterial({ visible: false }));
+		const planeMesh = new DetectedPlane(xrPlane, this._debugMaterial || new THREE.MeshBasicMaterial({
+			visible: false,
+			side: THREE.DoubleSide
+		}));
 		this._lastChangedTimes.set(planeMesh, xrPlane.lastChangedTime);
 		this._updatePlanePose(frame, planeMesh, xrPlane);
 		this._detectedPlanes.set(xrPlane, planeMesh);
@@ -16931,10 +17168,7 @@ var PlaneDetector = class extends Script {
 	* @param xrPlane - The updated plane data.
 	*/
 	_updatePlaneMesh(planeMesh, xrPlane) {
-		const newVertices = xrPlane.polygon.map((p) => new THREE.Vector2(p.x, p.z));
-		const newShape = new THREE.Shape(newVertices);
-		const newGeometry = new THREE.ShapeGeometry(newShape);
-		newGeometry.rotateX(Math.PI / 2);
+		const newGeometry = createPlaneGeometryFromXZ(xrPlane.polygon);
 		planeMesh.geometry.dispose();
 		planeMesh.geometry = newGeometry;
 		this._lastChangedTimes.set(planeMesh, xrPlane.lastChangedTime);
@@ -16993,7 +17227,10 @@ var PlaneDetector = class extends Script {
 		if (this._debugMaterial) this.visible = visible;
 	}
 	_addSimulatorPlaneMesh(plane) {
-		const planeMesh = new DetectedPlane(null, this._debugMaterial || new THREE.MeshBasicMaterial({ visible: false }), plane);
+		const planeMesh = new DetectedPlane(null, this._debugMaterial || new THREE.MeshBasicMaterial({
+			visible: false,
+			side: THREE.DoubleSide
+		}), plane);
 		if (plane.lastChangedTime !== void 0) this._lastChangedTimes.set(planeMesh, plane.lastChangedTime);
 		this._detectedPlanes.set(plane, planeMesh);
 		this.add(planeMesh);
@@ -17007,9 +17244,7 @@ var PlaneDetector = class extends Script {
 		planeMesh.quaternion.copy(plane.quaternion);
 		const prevChangedTime = this._lastChangedTimes.get(planeMesh);
 		if (plane.lastChangedTime === void 0 || prevChangedTime === void 0 || plane.lastChangedTime !== prevChangedTime) {
-			const newShape = new THREE.Shape(plane.polygon);
-			const newGeometry = new THREE.ShapeGeometry(newShape);
-			newGeometry.rotateX(Math.PI / 2);
+			const newGeometry = createPlaneGeometryFromVector2(plane.polygon);
 			planeMesh.geometry.dispose();
 			planeMesh.geometry = newGeometry;
 			if (plane.lastChangedTime !== void 0) this._lastChangedTimes.set(planeMesh, plane.lastChangedTime);
@@ -18450,6 +18685,18 @@ function durationToMs(duration) {
 }
 //#endregion
 //#region src/world/HorizontalPlacement.ts
+const ORTHOGONALITY_TOLERANCE = 1e-6;
+const MIN_DISTANCE_METERS = .75;
+const MAX_DISTANCE_METERS = 3;
+const PREFERRED_DISTANCE_METERS = 1.5;
+const MIN_COMFORT_DISTANCE_METERS = 1.1;
+const TABLE_SCORE = 100;
+const OTHER_SURFACE_SCORE = 50;
+const HEIGHT_WEIGHT = 20;
+const ABOVE_CAMERA_PENALTY = 100;
+const ALIGNMENT_WEIGHT = 50;
+const DISTANCE_WEIGHT = 10;
+const TOO_CLOSE_PENALTY = 60;
 /**
 * Places an object onto a suitable horizontal plane in the environment.
 * It prioritizes planes in front of the user, prefers tables/elevated surfaces over floors,
@@ -18466,8 +18713,8 @@ function durationToMs(duration) {
 *    strictly within the plane's polygon boundaries.
 * 4. **Priority Scoring**: Assigns scores to sampled candidates, prioritizing elevated surfaces (tables over floors)
 *    located comfortably in front of the user (0.75m to 3.0m range, pointing in camera look direction).
-* 5. **Validation & Collision Check**: Evaluates candidates in descending score order, temporarily positioning and orienting
-*    the object upright on the plane normal facing the user. Validates placement against the bounds of collidable obstacles.
+* 5. **Validation & Collision Check**: Evaluates candidate poses in descending score order without moving the object.
+*    Validates placement against the bounds of collidable obstacles.
 * 6. **Frame Yielding & Retry**: If no candidates succeed in the current frame, yields to the next frame via `waitFrame`
 *    and repeats the process until a clean spot is found or the timeout is reached.
 *
@@ -18478,62 +18725,61 @@ function durationToMs(duration) {
 * @param meshes - The MeshDetector instance providing environmental mesh obstacles.
 * @param waitFrame - The WaitFrame component to yield execution between frames.
 * @param timeout - Timeout duration as a Temporal.Duration or Temporal.DurationLike object (defaults to 500ms).
-* @param gridSteps - Number of steps along each axis for grid sampling candidate positions (defaults to 10).
+* @param gridSteps - Number of steps along each axis for grid sampling candidate positions.
 * @returns A promise resolving to true if successfully placed, false otherwise.
 */
 async function placeOnHorizontalSurface(objectToPlace, camera, scene, planes, meshes, waitFrame, timer, timeout, gridSteps) {
 	const timeoutSeconds = durationToMs(timeout) / 1e3;
 	const startElapsed = timer.getElapsed();
-	const filterNormalScratch = new THREE.Vector3();
 	let lastAttemptElapsed;
 	let lastEvaluatedPlanes;
 	let lastPlaneChangedTimes;
 	while (true) {
 		const elapsed = timer.getElapsed() - startElapsed;
 		if (elapsed >= timeoutSeconds) return false;
-		if (!planes) {
-			await waitFrame.waitFrame();
-			continue;
-		}
-		const horizontalPlanes = planes.get().filter((plane) => {
-			const orientation = (plane.orientation || "").toLowerCase();
-			const label = (plane.label || "").toLowerCase();
-			if (filterNormalScratch.set(0, 1, 0).applyQuaternion(plane.quaternion).normalize().y < 0) return false;
-			return orientation === "horizontal" || label === "floor" || label === "table" || label === "desk" || label === "counter" || label === "horizontal";
-		});
+		const horizontalPlanes = getHorizontalPlanes(planes);
 		if (horizontalPlanes.length === 0) {
 			await waitFrame.waitFrame();
 			continue;
 		}
-		if (lastAttemptElapsed !== void 0 && elapsed > lastAttemptElapsed && elapsed - lastAttemptElapsed < RETRY_INTERVAL_SECONDS - 1e-6 && !havePlanesChanged(horizontalPlanes, lastEvaluatedPlanes, lastPlaneChangedTimes)) {
+		if (lastAttemptElapsed !== void 0 && elapsed > lastAttemptElapsed && elapsed - lastAttemptElapsed < .249999 && !havePlanesChanged(horizontalPlanes, lastEvaluatedPlanes, lastPlaneChangedTimes)) {
 			await waitFrame.waitFrame();
 			continue;
 		}
 		lastAttemptElapsed = elapsed;
 		lastEvaluatedPlanes = horizontalPlanes;
 		lastPlaneChangedTimes = horizontalPlanes.map((plane) => plane.xrPlane?.lastChangedTime ?? plane.simulatorPlane?.lastChangedTime ?? 0);
+		const localSubtreeBoxes = collectSubtreeLocalBoxes(objectToPlace);
+		objectToPlace.parent?.updateWorldMatrix(true, false);
+		const parentWorldMatrix = objectToPlace.parent?.matrixWorld ?? IDENTITY_MATRIX;
+		const determinant = parentWorldMatrix.determinant();
+		const { scale } = objectToPlace;
+		if (!localSubtreeBoxes.length || !Number.isFinite(determinant) || determinant === 0 || scale.x === 0 || scale.y === 0 || scale.z === 0) {
+			await waitFrame.waitFrame();
+			continue;
+		}
+		const parentInverse = parentWorldMatrix.clone().invert();
 		const collidableObjects = [];
 		const collectObstacles = (child) => {
 			if (!child.visible || child.userData.xrblocksPrivate === true) return;
-			if (child === objectToPlace || isDescendantOf(child, objectToPlace)) return;
-			if (meshes && isDescendantOf(child, meshes)) return;
-			if (child === camera) return;
+			if (child === objectToPlace || child === meshes || child === camera) return;
 			if (child.name && (child.name.includes("controller") || child.name.includes("reticle") || child.name.includes("helper"))) return;
-			if (child.isMesh) collidableObjects.push(child);
+			if ("isMesh" in child && child.isMesh) collidableObjects.push(child);
 			for (const descendant of child.children) collectObstacles(descendant);
 		};
 		collectObstacles(scene);
 		const candidates = [];
 		const cameraPos = camera.getWorldPosition(new THREE.Vector3());
-		const cameraForward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-		const planeNormalScratch = new THREE.Vector3();
+		const cameraForward = camera.getWorldDirection(new THREE.Vector3());
 		const localCameraScratch = new THREE.Vector3();
 		const worldPtScratch = new THREE.Vector3();
 		const toPointScratch = new THREE.Vector3();
 		for (const plane of horizontalPlanes) {
 			const polygon = getLocalPolygon(plane);
-			if (polygon.length === 0) continue;
-			const localCameraPos = plane.worldToLocal(localCameraScratch.copy(cameraPos));
+			if (polygon.length < 3 || plane.matrixWorld.determinant() === 0) continue;
+			const planeInverse = plane.matrixWorld.clone().invert();
+			const normal = new THREE.Vector3(0, 1, 0).transformDirection(plane.matrixWorld);
+			const localCameraPos = localCameraScratch.copy(cameraPos).applyMatrix4(planeInverse);
 			const localProjected = new THREE.Vector2(localCameraPos.x, localCameraPos.z);
 			let polygonMinX = Infinity;
 			let polygonMaxX = -Infinity;
@@ -18545,11 +18791,13 @@ async function placeOnHorizontalSurface(objectToPlace, camera, scene, planes, me
 				if (p.y < polygonMinY) polygonMinY = p.y;
 				if (p.y > polygonMaxY) polygonMaxY = p.y;
 			}
-			const searchRadius = 3;
-			const minX = Math.max(polygonMinX, localProjected.x - searchRadius);
-			const maxX = Math.min(polygonMaxX, localProjected.x + searchRadius);
-			const minY = Math.max(polygonMinY, localProjected.y - searchRadius);
-			const maxY = Math.min(polygonMaxY, localProjected.y + searchRadius);
+			const planeScale = worldPtScratch.setFromMatrixScale(plane.matrixWorld);
+			const xRadius = MAX_DISTANCE_METERS / planeScale.x;
+			const zRadius = MAX_DISTANCE_METERS / planeScale.z;
+			const minX = Math.max(polygonMinX, localProjected.x - xRadius);
+			const maxX = Math.min(polygonMaxX, localProjected.x + xRadius);
+			const minY = Math.max(polygonMinY, localProjected.y - zRadius);
+			const maxY = Math.min(polygonMaxY, localProjected.y + zRadius);
 			if (minX >= maxX || minY >= maxY) continue;
 			const localPoints = [];
 			if (isPointInPolygon(localProjected, polygon)) localPoints.push(localProjected);
@@ -18566,89 +18814,89 @@ async function placeOnHorizontalSurface(objectToPlace, camera, scene, planes, me
 				}
 			}
 			const label = (plane.label || "").toLowerCase();
-			let semanticScore = 50;
-			if (label === "table" || label === "desk" || label === "counter") semanticScore = 100;
+			let semanticScore = OTHER_SURFACE_SCORE;
+			if (label === "table" || label === "desk" || label === "counter") semanticScore = TABLE_SCORE;
 			else if (label === "floor") semanticScore = 0;
 			for (const localPt of localPoints) {
-				const worldPt = plane.localToWorld(worldPtScratch.set(localPt.x, 0, localPt.y));
+				const worldPt = worldPtScratch.set(localPt.x, 0, localPt.y).applyMatrix4(plane.matrixWorld);
 				const heightDiff = worldPt.y - cameraPos.y;
-				let heightScore = worldPt.y * 20;
-				if (heightDiff > 0) heightScore -= heightDiff * 100;
+				const heightScore = worldPt.y * HEIGHT_WEIGHT - Math.max(0, heightDiff) * ABOVE_CAMERA_PENALTY;
 				const toPoint = toPointScratch.copy(worldPt).sub(cameraPos);
 				const distance = toPoint.length();
-				if (distance < .75 || distance > 3) continue;
+				if (distance < MIN_DISTANCE_METERS || distance > MAX_DISTANCE_METERS) continue;
 				const alignment = toPoint.multiplyScalar(1 / distance).dot(cameraForward);
-				let alignmentScore = -1e3;
-				if (alignment >= 0) alignmentScore = alignment * 50;
-				const distancePenalty = distance < 1.1 ? -(1.1 - distance) * 60 - Math.abs(distance - 1.5) * 10 : -Math.abs(distance - 1.5) * 10;
-				const score = semanticScore + heightScore + alignmentScore + distancePenalty;
+				const alignmentScore = alignment >= 0 ? alignment * ALIGNMENT_WEIGHT : -1e3;
+				const distancePenalty = Math.max(0, MIN_COMFORT_DISTANCE_METERS - distance) * TOO_CLOSE_PENALTY + Math.abs(distance - PREFERRED_DISTANCE_METERS) * DISTANCE_WEIGHT;
+				const score = semanticScore + heightScore + alignmentScore - distancePenalty;
 				candidates.push({
 					plane,
+					planeInverse,
+					normal,
 					point: worldPt.clone(),
 					score
 				});
 			}
 		}
-		if (candidates.length === 0) {
+		if (!candidates.length) {
 			await waitFrame.waitFrame();
 			continue;
 		}
 		candidates.sort((a, b) => b.score - a.score);
-		let placed = false;
-		const origPosition = objectToPlace.position.clone();
-		const origQuaternion = objectToPlace.quaternion.clone();
-		objectToPlace.parent?.updateWorldMatrix(true, false);
-		const parentWorldMatrix = objectToPlace.parent?.matrixWorld ?? IDENTITY_MATRIX;
-		const parentElements = parentWorldMatrix.elements;
-		const localSubtreeBoxes = collectSubtreeLocalBoxes(objectToPlace);
-		const hasAncestorObstacle = collidableObjects.some((obstacle) => isDescendantOf(objectToPlace, obstacle));
+		if (collidableObjects.some((obstacle) => isDescendantOf(objectToPlace, obstacle))) {
+			await waitFrame.waitFrame();
+			continue;
+		}
 		const obstacleBox = new THREE.Box3();
 		let obstacleBounds;
+		const position = new THREE.Vector3();
+		const quaternion = new THREE.Quaternion();
+		const upVector = new THREE.Vector3();
 		const forwardVector = new THREE.Vector3();
 		const rightVector = new THREE.Vector3();
 		const rotationMatrix = new THREE.Matrix4();
-		const localMatrixAtOrigin = new THREE.Matrix4();
-		const rootWorldAtOrigin = new THREE.Matrix4();
-		const nodeWorldMatrix = new THREE.Matrix4();
+		const rootMatrix = new THREE.Matrix4();
+		const nodeMatrix = new THREE.Matrix4();
 		const transformedNodeBox = new THREE.Box3();
-		const tempBox = new THREE.Box3();
 		const collisionBox = new THREE.Box3();
-		const worldTranslationDelta = new THREE.Vector3();
+		const planeBounds = new THREE.Box3();
+		function measureBounds(bounds) {
+			bounds.makeEmpty();
+			for (const entry of localSubtreeBoxes) {
+				nodeMatrix.multiplyMatrices(rootMatrix, entry.relMatrix);
+				transformedNodeBox.copy(entry.box).applyMatrix4(nodeMatrix);
+				bounds.union(transformedNodeBox);
+			}
+		}
 		for (const cand of candidates) {
 			if (timer.getElapsed() - startElapsed >= timeoutSeconds) break;
-			if (localSubtreeBoxes.length === 0) break;
-			const planeNormal = planeNormalScratch.set(0, 1, 0).applyQuaternion(cand.plane.quaternion).normalize();
-			forwardVector.copy(cameraPos).sub(cand.point).projectOnPlane(planeNormal).normalize();
-			rightVector.crossVectors(planeNormal, forwardVector).normalize();
-			rotationMatrix.makeBasis(rightVector, planeNormal, forwardVector);
-			objectToPlace.quaternion.setFromRotationMatrix(rotationMatrix);
-			localMatrixAtOrigin.compose(ZERO_VECTOR, objectToPlace.quaternion, objectToPlace.scale);
-			rootWorldAtOrigin.multiplyMatrices(parentWorldMatrix, localMatrixAtOrigin);
-			tempBox.makeEmpty();
-			for (let i = 0; i < localSubtreeBoxes.length; i++) {
-				const entry = localSubtreeBoxes[i];
-				nodeWorldMatrix.multiplyMatrices(rootWorldAtOrigin, entry.relMatrix);
-				transformedNodeBox.copy(entry.box).applyMatrix4(nodeWorldMatrix);
-				tempBox.union(transformedNodeBox);
-			}
-			if (!hasFiniteBounds(tempBox)) continue;
-			const bottomOffset = -tempBox.min.y;
-			const px = cand.point.x;
-			const py = cand.point.y + bottomOffset;
-			const pz = cand.point.z;
-			objectToPlace.position.set(px, py, pz);
-			if (hasAncestorObstacle) objectToPlace.updateMatrixWorld(true);
-			worldTranslationDelta.set(parentElements[0] * px + parentElements[4] * py + parentElements[8] * pz, parentElements[1] * px + parentElements[5] * py + parentElements[9] * pz, parentElements[2] * px + parentElements[6] * py + parentElements[10] * pz);
-			collisionBox.copy(tempBox).translate(worldTranslationDelta);
+			upVector.copy(cand.normal).transformDirection(parentInverse);
+			forwardVector.copy(cameraPos).sub(cand.point).projectOnPlane(cand.normal);
+			if (forwardVector.lengthSq() < Number.EPSILON) forwardVector.setFromMatrixColumn(cand.plane.matrixWorld, 2);
+			forwardVector.transformDirection(parentInverse);
+			if (Math.abs(upVector.dot(forwardVector)) > ORTHOGONALITY_TOLERANCE) continue;
+			rightVector.crossVectors(upVector, forwardVector).normalize();
+			rotationMatrix.makeBasis(rightVector, upVector, forwardVector);
+			quaternion.setFromRotationMatrix(rotationMatrix).normalize();
+			rootMatrix.compose(ZERO_VECTOR, quaternion, objectToPlace.scale).premultiply(parentWorldMatrix).setPosition(ZERO_VECTOR);
+			measureBounds(collisionBox);
 			if (!hasFiniteBounds(collisionBox)) continue;
+			if (cand.normal.y !== 1) {
+				rootMatrix.setPosition(cand.point).premultiply(cand.planeInverse);
+				measureBounds(planeBounds);
+				position.setFromMatrixColumn(cand.plane.matrixWorld, 1).multiplyScalar(-planeBounds.min.y).add(cand.point);
+			} else {
+				position.copy(cand.point);
+				position.y -= collisionBox.min.y;
+			}
+			collisionBox.translate(position);
 			let collision = false;
 			for (const obstacle of collidableObjects) {
 				if (obstacle === cand.plane) continue;
 				let bounds = obstacleBounds?.get(obstacle);
 				if (!bounds) {
-					obstacle.updateMatrixWorld(true);
+					obstacle.updateWorldMatrix(true, false);
 					bounds = obstacleBox.setFromObject(obstacle);
-					if (obstacleBounds && !isDescendantOf(objectToPlace, obstacle)) {
+					if (obstacleBounds) {
 						bounds = bounds.clone();
 						obstacleBounds.set(obstacle, bounds);
 					}
@@ -18659,21 +18907,32 @@ async function placeOnHorizontalSurface(objectToPlace, camera, scene, planes, me
 				}
 			}
 			if (!collision) {
+				position.applyMatrix4(parentInverse);
+				if (!Number.isFinite(position.lengthSq())) continue;
+				objectToPlace.position.copy(position);
+				objectToPlace.quaternion.copy(quaternion);
+				if (!objectToPlace.matrixAutoUpdate) objectToPlace.updateMatrix();
 				objectToPlace.updateMatrixWorld(true);
-				placed = true;
-				break;
+				return true;
 			}
 			obstacleBounds ??= /* @__PURE__ */ new Map();
 		}
-		if (placed) return true;
-		objectToPlace.position.copy(origPosition);
-		objectToPlace.quaternion.copy(origQuaternion);
-		objectToPlace.updateMatrixWorld(true);
 		await waitFrame.waitFrame();
 	}
 }
-const RETRY_INTERVAL_SECONDS = .25;
+function getHorizontalPlanes(planes) {
+	if (!planes) return [];
+	return planes.get().filter((plane) => {
+		const orientation = plane.orientation?.toLowerCase();
+		const label = plane.label?.toLowerCase();
+		if (orientation === "vertical" || label === "ceiling") return false;
+		plane.updateWorldMatrix(true, false);
+		if (planeUp.setFromMatrixColumn(plane.matrixWorld, 1).y <= 0) return false;
+		return orientation === "horizontal" || label === "floor" || label === "table" || label === "desk" || label === "counter" || label === "horizontal";
+	});
+}
 const IDENTITY_MATRIX = new THREE.Matrix4();
+const planeUp = new THREE.Vector3();
 const ZERO_VECTOR = new THREE.Vector3();
 const xrPlanePolygonCache = /* @__PURE__ */ new WeakMap();
 function havePlanesChanged(current, prevPlanes, prevChangedTimes) {
@@ -18716,10 +18975,20 @@ function isDescendantOf(child, parent) {
 function collectSubtreeLocalBoxes(root) {
 	const entries = [];
 	function traverse(node, relMatrix) {
-		if (!node.visible || node.userData.xrblocksPrivate === true) return;
+		if (node !== root && !node.visible || node.userData.xrblocksPrivate === true) return;
 		const boundedObject = node;
 		if (boundedObject.boundingBox === null) boundedObject.computeBoundingBox?.();
-		if (boundedObject.boundingBox?.isBox3) {
+		if (node instanceof UICard) {
+			const size = getResolvedUICardSize(node);
+			if (size) {
+				const x = -CARD_ANCHORS[node.anchorX] * size.width;
+				const y = -CARD_ANCHORS[node.anchorY] * size.height;
+				entries.push({
+					box: new THREE.Box3(new THREE.Vector3(x, y, 0), new THREE.Vector3(x + size.width, y + size.height, 0)),
+					relMatrix
+				});
+			}
+		} else if (boundedObject.boundingBox?.isBox3) {
 			if (!boundedObject.boundingBox.isEmpty()) entries.push({
 				box: boundedObject.boundingBox,
 				relMatrix: relMatrix.clone()
@@ -18735,8 +19004,10 @@ function collectSubtreeLocalBoxes(root) {
 			}
 		}
 		for (const child of node.children) {
-			if (child.matrixAutoUpdate) child.updateMatrix();
-			traverse(child, new THREE.Matrix4().multiplyMatrices(relMatrix, child.matrix));
+			const childMatrix = new THREE.Matrix4();
+			if (child.matrixAutoUpdate) childMatrix.compose(child.position, child.quaternion, child.scale);
+			else childMatrix.copy(child.matrix);
+			traverse(child, childMatrix.premultiply(relMatrix));
 		}
 	}
 	traverse(root, IDENTITY_MATRIX);
@@ -20950,6 +21221,7 @@ function forwardWebGPUXRFramebufferScaleFactor(xrManager) {
 //#endregion
 //#region src/core/Core.ts
 const EPSILON = 1e-9;
+const MAX_SCRIPT_INIT_PASSES = 16;
 function loadSimulatorModule() {
 	return import("./Simulator.js");
 }
@@ -21086,15 +21358,17 @@ var Core = class Core {
 			if (this.renderer.xr.isPresenting) this.renderer.xr.updateCamera(this.camera);
 			this.additiveDisplaySimulation?.update();
 			this.input.sampleSources();
-			this.scriptsManager.syncScriptsWithScene(this.scene);
+			this.scriptsManager.pruneDisconnectedScripts(this.scene);
 			this.waitFrame.onFrame();
 			this.scriptsManager.update(time, frame);
 			for (const controller of this.input.controllers) if (controller.userData.squeezing) this.scriptsManager.callSqueezing(controller);
+			this.scriptsManager.pruneDisconnectedScripts(this.scene);
 			const frameCamera = this.getFrameCamera();
 			this.uiRenderer.reconcile(deltaSeconds, frameCamera);
 			this.interaction.syncTouchCandidates(this.scriptsManager.directTouchCandidates);
 			this.scene.updateMatrixWorld();
 			this.interaction.update(this.input.getFrame(), deltaSeconds);
+			this.scriptsManager.syncScriptsWithScene(this.scene);
 			this.uiRenderer.present();
 			this.splats.sync();
 			this.renderSimulatorAndScene();
@@ -21334,11 +21608,11 @@ var Core = class Core {
 		this.registry.register(options.strokes, StrokeRecognitionOptions);
 		if (options.transition.enabled) {
 			this.transition = new XRTransition();
-			this.user.add(this.transition);
+			this.xrSystemsGroup.add(this.transition);
 			this.registry.register(this.transition);
 		}
 		const aspect = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerWidth / window.innerHeight : 1;
-		this.camera.copy(new THREE.PerspectiveCamera(90, aspect, options.camera.near, options.camera.far));
+		this.camera.copy(new THREE.PerspectiveCamera(options.camera.fov, aspect, options.camera.near, options.camera.far));
 		this.registry.register(this.camera, THREE.Camera);
 		this.registry.register(this.camera, THREE.PerspectiveCamera);
 		if (options.rendererBackend === "serializer" || isSplitEngineEnvironment()) {
@@ -21493,10 +21767,10 @@ var Core = class Core {
 		if (options.ai.enabled) {
 			this.registry.register(this.ai);
 			this.xrSystemsGroup.add(this.ai);
-			await this.scriptsManager.initScript(this.ai);
+			await this.scriptsManager.initScript(this.ai, { includeDescendants: false });
 			this.assertInitializing();
 		}
-		await Promise.all([this.uiRenderer.initialize(this.scene, this.renderer), this.scriptsManager.syncScriptsWithScene(this.scene)]);
+		await Promise.all([this.uiRenderer.initialize(this.scene, this.renderer), this.initializeInitialScripts()]);
 		this.assertInitializing();
 		if (isSerializerRenderer(this.renderer) && this.renderer.xr.isPresenting) await this.onXRSessionStarted(this.renderer.xr.getSession?.() ?? void 0);
 		this.uiRenderer.reconcile(0, this.camera);
@@ -21509,6 +21783,44 @@ var Core = class Core {
 			this.assertInitializing();
 		}
 		if (!loadingSpinnerManager.isLoading) loadingSpinnerManager.hideSpinner();
+	}
+	/**
+	* Initializes core engine system scripts before application scripts, then
+	* synchronizes the scene until scripts added during `init()` also settle
+	* before the first update frame runs.
+	*/
+	async initializeInitialScripts() {
+		await this.initializeCoreScripts();
+		await this.syncInitialScripts();
+	}
+	async initializeCoreScripts() {
+		const coreScripts = [
+			this.user,
+			this.sound,
+			this.world,
+			this.context
+		];
+		if (this.transition) coreScripts.push(this.transition);
+		if (this.input.headGestures) coreScripts.push(this.input.headGestures);
+		await Promise.allSettled(coreScripts.map((script) => this.scriptsManager.initScript(script, { includeDescendants: false })));
+		this.assertInitializing();
+		if (this.gestureRecognition) {
+			await Promise.allSettled([this.scriptsManager.initScript(this.gestureRecognition, { includeDescendants: false })]);
+			this.assertInitializing();
+		}
+	}
+	/**
+	* Synchronizes and initializes scripts until no additional scripts are
+	* discovered, so children added during a parent's `init()` are ready before
+	* the first update frame runs.
+	*/
+	async syncInitialScripts() {
+		for (let pass = 0; pass < MAX_SCRIPT_INIT_PASSES; pass++) {
+			const settled = await this.scriptsManager.syncScriptsWithScene(this.scene);
+			this.assertInitializing();
+			if (settled.length === 0) return;
+		}
+		console.warn(`Script initialization did not settle after ${MAX_SCRIPT_INIT_PASSES} passes; continuing startup.`);
 	}
 	/**
 	* Shares one reticle options object between the app and the reticle

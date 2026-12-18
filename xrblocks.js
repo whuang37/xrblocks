@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.25.0
-* @commitid 1b29031
-* @builddate 2026-11-29T20:44:22.326Z
+* @version v0.26.0
+* @commitid 30281f1
+* @builddate 2026-12-18T18:20:18.477Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -44,10 +44,10 @@ or generate from primitive shapes of use vox formats for voxels or
 lego-styles.
 */
 import { t as __exportAll } from "./internal/rolldown-runtime.js";
-import { A as UIElement, D as getObjectTargetPoint, E as ManipulationAction, F as getUIPresentationObject, G as MeshScript, H as TransformScript, K as Script, O as objectIsDescendantOf, b as registerSemanticControl, k as traverseUtil, l as UICard, o as UIScrollView, q as ScriptMixin, r as UIDropdown, w as normalizeManipulationConfig } from "./internal/PanelBackfaceVisibility.js";
+import { A as objectIsDescendantOf, E as normalizeManipulationConfig, J as Script, L as getUIPresentationObject, M as UIElement, O as ManipulationAction, S as registerSemanticControl, W as TransformScript, Y as ScriptMixin, j as traverseUtil, k as getObjectTargetPoint, o as UIScrollView, q as MeshScript, r as UIDropdown, u as UICard } from "./internal/PanelBackfaceVisibility.js";
 import { $ as AudioPlayer, $n as xrDepthMeshPhysicsOptions, $t as defaultAnchorStorageKey, A as AnchorManager, An as getFingerJoint, Ar as Gemini, At as Context, B as loadingSpinnerManager, Bn as getPalmWidth, Br as getUrlParamFloat, Bt as FORWARD, C as enableAcceleratedRaycast, Cn as clamp01, Cr as DeviceCameraOptions, Ct as XRButton, D as PoseJointName, Dn as getFingerBendAngles, Dr as xrDeviceCameraUserOptions, Dt as ScriptsManager, E as DetectedBodyPose, En as getBoneVectors, Er as xrDeviceCameraUserContinuousOptions, Et as WaitFrame, F as DetectedPlane, Fn as getFingertipPalmDistance, Fr as GeminiOptions, G as SpeechSynthesizer, Gn as getThumbOpposition, Gr as parseBase64DataURL, Gt as InputOptions, H as RadixSplatManager, Hn as getThumbBendAngles, Hr as getUrlParameter, Ht as RIGHT, I as ObjectDetector, In as getPalmNormal, Ir as OpenAIOptions, It as faceCameraQuaternion, J as SOUND_PRESETS, Jn as LayersOptions, Jt as RENDERER_BACKENDS, K as SpeechRecognizer, Kn as getThumbStraightness, Kr as print, Kt as InteractionOptions, L as DetectedObject, Ln as getPalmPose, Lr as clamp, Lt as faceCameraSlerpAlpha, M as LocalStorageAnchorStore, Mn as getFingerSpread, Mr as GEMINI_DEFAULT_FLASH_MODEL, Mt as DepthMesh, N as anchorCapability, Nn as getFingerStraightness, Nr as GEMINI_DEFAULT_IMAGE_MODEL, Nt as Interaction, O as MeshDetector, On as getFingerCurl, Or as AI, Ot as ScriptsManagerEventType, P as PlaneDetector, Pn as getFingertipDistance, Pr as GEMINI_DEFAULT_LIVE_MODEL, Q as BackgroundMusic, Qn as xrDepthMeshOptions, Qt as AnchorsOptions, R as placeObjectAtIntersectionFacingTarget, Rn as getPalmRight, Rr as getColorHex, Rt as BACK, S as disposeBVH, Sn as average, Sr as DEFAULT_RGB_TO_DEPTH_PARAMS, St as XRPass, T as HumanRecognizer, Tn as getAdjacentFingerSpreads, Tr as xrDeviceCameraEnvironmentOptions, Tt as WebXRSessionManager, U as RadixSplatObject, Un as getThumbCurl, Ur as getVec4ByColorString, Ut as UP, V as callInitWithDependencyInjection, Vn as getRelativeBoneAngles, Vr as getUrlParamInt, Vt as LEFT, W as CoreSound, Wn as getThumbDirection, Wr as lerp, Wt as ZERO_VECTOR3, X as CategoryVolumes, Xn as DepthMeshOptions, Xt as XRTransitionOptions, Y as SoundSynthesizer, Yn as HandsOptions, Yt as ReticleOptions, Z as VolumeCategory, Zn as DepthOptions, Zt as WorldOptions, _ as FaceRecognizer, _n as WebXRHandContext, _r as getDeviceCameraWorldFromView, _t as OcclusionPass, a as SPLAT_EXTENSIONS, an as MeshDetectionOptions, ar as SceneVisibilityOptions, at as User, b as _getBvhImportStatus, bn as HeuristicGestureRecognizer, br as transformRgbUvToWorld, bt as XRReferenceSpaceCache, c as SIMULATOR_HAND_POSE_ROTATIONS, cn as SpeechRecognizerOptions, cr as StreamState, ct as Reticles, d as resolveSimulatorRotationsFromKeypoints, dn as LightingOptions, dr as assertDeviceCameraTarget, dt as GazeController, en as SegmentationOptions, er as xrDepthMeshVisualizationOptions, et as AudioListener, f as SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, fn as StrokeRecognitionOptions, fr as cropImage, ft as GamepadController, g as Segmenter, gn as GestureRecognitionOptions, gr as getDeviceCameraWorldFromClip, gt as OcclusionUtils, h as World, hn as HeuristicHeadGestureRecognizer, hr as getDeviceCameraClipFromView, ht as Depth, i as GLTF_EXTENSIONS, in as ObjectsOptions, ir as SceneSetOfMarkOptions, it as GestureRecognition, j as SimulatorAnchor, jn as getFingerPalmAlignment, jr as AIOptions, jt as SceneDetector, k as DetectedMesh, kn as getFingerDirection, kr as OpenAI, kt as Registry, l as applySimulatorHandPoseRotationConstraints, ln as SpeechSynthesizerOptions, lr as VideoStream, lt as MouseController, m as Core, mn as HeadGestureRecognitionOptions, mr as getCameraParametersSnapshot, n as ensureSceneSparkRenderer, nn as HumansOptions, nr as ContextOptions, nt as Lighting, o as getGroupBoundingBox, on as SplatsOptions, or as ScreenshotSynthesizer, ot as ActiveControllers, p as parseSimulatorHandPoseRotations, pn as OneDollarUnistrokeRecognizer, pr as detectDeviceCameraTarget, pt as GamepadBindings, q as SpatialAudio, qn as getThumbVerticalDirection, qr as urlParams, qt as Options, r as SparkRendererHolder, rn as PlanesOptions, rr as SceneOptions, rt as ui, s as getModelFileExtension, sn as SoundOptions, sr as XRDeviceCamera, st as Input, t as ModelLoader, tn as FacesOptions, tr as resolveSerializerRenderer, tt as Physics, u as resolveSimulatorHandPoseRotations, un as PhysicsOptions, ur as DEVICE_CAMERA_PARAMETERS, ut as HeadGestureRecognition, v as DetectedFace, vn as WebXRHandPoseEstimator, vr as isDeviceCameraPoseAvailable, vt as DepthTextures, w as isBVHReady, wn as estimateHandScale, wr as xrDeviceCameraEnvironmentContinuousOptions, wt as WebXRSessionEventType, x as applyBVH, xn as FINGER_ORDER, xr as intrinsicsToProjectionMatrix, xt as XREffects, y as FaceLandmarkName, yn as HAND_INDEX_TO_LABEL, yr as resolveDeviceCameraTarget, yt as registerDebugGlobals, z as LoadingSpinnerManager, zn as getPalmUp, zr as getUrlParamBool, zt as DOWN } from "./internal/ModelLoader.js";
 import { a as HAND_JOINT_IDX_CONNECTION_MAP, c as OCCLUDABLE_ITEMS_LAYER, d as XR_BLOCKS_ASSETS_PATH, i as HAND_JOINT_COUNT, l as RIGHT_VIEW_ONLY_LAYER, n as DEFAULT_DEVICE_CAMERA_WIDTH, o as LEFT_VIEW_ONLY_LAYER, r as HAND_BONE_IDX_CONNECTION_MAP, s as NUM_HANDS, t as DEFAULT_DEVICE_CAMERA_HEIGHT, u as VIEW_DEPTH_GAP } from "./internal/constants.js";
-import { a as ShowSimulatorInstructionsEvent, c as SetSimulatorEnvironmentEvent, d as SimulatorOptions, f as Keycodes, h as HAND_JOINT_NAMES, i as SetSimulatorHandPhysicsEvent, l as SIMULATOR_PLANE_TRACKING_MODES, m as Hands, n as SimulatorHandPose, o as SetSimulatorModeEvent, p as Handedness, r as SetSimulatorPlaneTrackingModeEvent, s as SimulatorHandPoseChangeRequestEvent, t as SIMULATOR_HAND_POSE_NAMES, u as SimulatorMode } from "./internal/HandPoses.js";
+import { C as Hands, S as Handedness, a as SetSimulatorPlaneTrackingModeEvent, c as SetSimulatorModeEvent, d as SimulatorHandPoseChangeRequestEvent, f as SetSimulatorEnvironmentEvent, h as SimulatorOptions, i as SetSimulatorTwoFingerWalkEvent, l as SetSimulatorDayNightEvent, m as SimulatorMode, n as SimulatorHandPose, o as SetSimulatorHandPhysicsEvent, p as SIMULATOR_PLANE_TRACKING_MODES, r as SetSimulatorTouchJoystickEvent, s as ShowSimulatorInstructionsEvent, t as SIMULATOR_HAND_POSE_NAMES, u as SetSimulatorTimeOfDayEvent, w as HAND_JOINT_NAMES, y as Keycodes } from "./internal/HandPoses.js";
 import { a as disposeRenderableResources, i as disposeObjectTree, l as isWebGPURenderer, n as disposeMeshResources, o as RendererHolder, r as disposeObjectChildren, s as assertWebGLRenderer, t as disposeMaterial, u as isSerializerRenderer } from "./internal/ThreeDisposal.js";
 import { a as UIPanel, i as UIText, o as UIButton, s as UIOverlay, t as UITextInput } from "./internal/UITextInput.js";
 import * as THREE from "three";
@@ -1695,6 +1695,19 @@ var TensorFlowHandPoseEstimator = class {
 	}
 };
 //#endregion
+//#region src/simulator/userActions/SimulatorUserAction.ts
+/**
+* Base class for custom scripted actions passed to
+* `SimulatorUser.loadJourney()`.
+*/
+var SimulatorUserAction = class {
+	static {
+		this.dependencies = {};
+	}
+	async init(_options = {}) {}
+	async play(_options = {}) {}
+};
+//#endregion
 //#region src/utils/VersionCheck.ts
 function checkThreeVersion() {
 	if (parseInt(THREE.REVISION) < 182) console.error(`three.js version ${THREE.REVISION} is too old. Please update to version 182 or higher.`);
@@ -1782,8 +1795,10 @@ function init(options = new Options()) {
 	return core.init(options);
 }
 /**
-* Manually initializes a Script and resolves after its dependencies and
-* lifecycle initialization are complete.
+* Manually initializes a Script (and any uninitialized descendant scripts in
+* its subtree, bottom-up) and resolves after its dependencies and lifecycle
+* initialization are complete. Attach async scripts to the scene before
+* calling `initScript()` so the frame loop does not treat them as removed.
 */
 function initScript(script) {
 	return core.scriptsManager.initScript(script);
@@ -2220,6 +2235,113 @@ function isAncestorOrSelf(object, possibleAncestor) {
 	for (let current = object; current; current = current.parent) if (current === possibleAncestor) return true;
 	return false;
 }
+//#endregion
+//#region src/placement/PlaceInFront.ts
+const CAMERA_POSITION_EPSILON_SQ = 1e-10;
+/**
+* Places its parent once relative to the viewer's initial horizontal eye pose
+* on desktop fallback, simulator start, and the first tracked WebXR frame.
+*/
+var PlaceInFront = class extends TransformScript {
+	static {
+		this.dependencies = {
+			camera: THREE.Camera,
+			renderer: RendererHolder
+		};
+	}
+	constructor(options = {}) {
+		super();
+		this.offset = new THREE.Vector3();
+		this.rotationOffset = new THREE.Quaternion();
+		this.cameraWorldPosition = new THREE.Vector3();
+		this.cameraWorldQuaternion = new THREE.Quaternion();
+		this.cameraYaw = new THREE.Quaternion();
+		this.lastCameraWorldPosition = new THREE.Vector3();
+		this.lastCameraYaw = new THREE.Quaternion();
+		this.targetPosition = new THREE.Vector3();
+		this.targetQuaternion = new THREE.Quaternion();
+		this.parentWorldQuaternion = new THREE.Quaternion();
+		this.capturedInitialOffsets = false;
+		this.hasPlaced = false;
+		this.pendingPlacement = "none";
+		this.hasExplicitOffset = options.offset !== void 0;
+		if (options.offset) this.offset.set(options.offset.x, options.offset.y, options.offset.z);
+		this.onPlaced = options.onPlaced;
+	}
+	init({ camera, renderer }) {
+		this.camera = camera;
+		this.renderer = renderer.renderer;
+		if (!this.capturedInitialOffsets && this.parent) {
+			if (!this.hasExplicitOffset) this.offset.copy(this.parent.position);
+			this.rotationOffset.copy(this.parent.quaternion);
+			this.capturedInitialOffsets = true;
+		}
+		if (this.renderer.xr.isPresenting) this.pendingPlacement = "xr";
+		else this.place();
+	}
+	onSimulatorStarted() {
+		this.place();
+		this.pendingPlacement = "simulator";
+	}
+	onXRSessionStarted() {
+		this.pendingPlacement = "xr";
+	}
+	onXRSessionEnded() {
+		this.pendingPlacement = "none";
+	}
+	update(_time, frame) {
+		if (this.pendingPlacement === "none" || !this.canUpdate) return;
+		if (this.pendingPlacement === "xr") {
+			const referenceSpace = this.renderer?.xr.getReferenceSpace?.();
+			if (!referenceSpace || !frame?.getViewerPose(referenceSpace)) return;
+			this.pendingPlacement = "none";
+			this.place();
+			return;
+		}
+		this.pendingPlacement = "none";
+		if (this.hasCameraPoseChanged()) this.place();
+	}
+	/**
+	* Places the parent at its configured offset and relative rotation in front
+	* of the camera's current horizontal eye pose, then invokes `onPlaced` if
+	* placement succeeded.
+	*/
+	place() {
+		const object = this.parent;
+		if (!object || !this.camera) return false;
+		this.readCameraHorizontalPose(this.cameraWorldPosition, this.cameraYaw);
+		this.lastCameraWorldPosition.copy(this.cameraWorldPosition);
+		this.lastCameraYaw.copy(this.cameraYaw);
+		this.hasPlaced = true;
+		this.targetPosition.copy(this.offset).applyQuaternion(this.cameraYaw).add(this.cameraWorldPosition);
+		this.targetQuaternion.copy(this.cameraYaw).multiply(this.rotationOffset);
+		const grandParent = object.parent;
+		if (grandParent) {
+			grandParent.updateWorldMatrix(true, false);
+			grandParent.worldToLocal(this.targetPosition);
+			grandParent.getWorldQuaternion(this.parentWorldQuaternion);
+			this.targetQuaternion.premultiply(this.parentWorldQuaternion.invert());
+		}
+		object.position.copy(this.targetPosition);
+		object.quaternion.copy(this.targetQuaternion);
+		object.updateMatrixWorld();
+		this.onPlaced?.();
+		return true;
+	}
+	readCameraHorizontalPose(position, yaw) {
+		if (!this.camera) return false;
+		this.camera.updateWorldMatrix(true, false);
+		this.camera.getWorldPosition(position);
+		this.camera.getWorldQuaternion(this.cameraWorldQuaternion);
+		extractYaw(this.cameraWorldQuaternion, yaw);
+		return true;
+	}
+	hasCameraPoseChanged() {
+		if (!this.hasPlaced) return true;
+		if (!this.readCameraHorizontalPose(this.cameraWorldPosition, this.cameraYaw)) return false;
+		return this.cameraWorldPosition.distanceToSquared(this.lastCameraWorldPosition) > CAMERA_POSITION_EPSILON_SQ || Math.abs(this.cameraYaw.dot(this.lastCameraYaw)) < .999999;
+	}
+};
 //#endregion
 //#region src/placement/VisibilityTransition.ts
 /** Animates its parent's visibility with a scale transition. */
@@ -3612,6 +3734,7 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	Orbit: () => Orbit,
 	Physics: () => Physics,
 	PhysicsOptions: () => PhysicsOptions,
+	PlaceInFront: () => PlaceInFront,
 	PlaneDetector: () => PlaneDetector,
 	PlanesOptions: () => PlanesOptions,
 	PoseJointName: () => PoseJointName,
@@ -3640,16 +3763,21 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	SegmentCategory: () => SegmentCategory,
 	SegmentationOptions: () => SegmentationOptions,
 	Segmenter: () => Segmenter,
+	SetSimulatorDayNightEvent: () => SetSimulatorDayNightEvent,
 	SetSimulatorEnvironmentEvent: () => SetSimulatorEnvironmentEvent,
 	SetSimulatorHandPhysicsEvent: () => SetSimulatorHandPhysicsEvent,
 	SetSimulatorModeEvent: () => SetSimulatorModeEvent,
 	SetSimulatorPlaneTrackingModeEvent: () => SetSimulatorPlaneTrackingModeEvent,
+	SetSimulatorTimeOfDayEvent: () => SetSimulatorTimeOfDayEvent,
+	SetSimulatorTouchJoystickEvent: () => SetSimulatorTouchJoystickEvent,
+	SetSimulatorTwoFingerWalkEvent: () => SetSimulatorTwoFingerWalkEvent,
 	ShowSimulatorInstructionsEvent: () => ShowSimulatorInstructionsEvent,
 	SimulatorAnchor: () => SimulatorAnchor,
 	SimulatorHandPose: () => SimulatorHandPose,
 	SimulatorHandPoseChangeRequestEvent: () => SimulatorHandPoseChangeRequestEvent,
 	SimulatorMode: () => SimulatorMode,
 	SimulatorOptions: () => SimulatorOptions,
+	SimulatorUserAction: () => SimulatorUserAction,
 	SkyboxAgent: () => SkyboxAgent,
 	SoundOptions: () => SoundOptions,
 	SoundSynthesizer: () => SoundSynthesizer,
@@ -3826,6 +3954,6 @@ registerDebugGlobals(/* @__PURE__ */ __exportAll({
 	xrDeviceCameraUserOptions: () => xrDeviceCameraUserOptions
 }));
 //#endregion
-export { AI, AIOptions, ActiveControllers, Agent, AnchorManager, AnchoredObjects, AnchorsOptions, AudioListener, AudioPlayer, BACK, BackgroundMusic, CategoryVolumes, Context, ContextOptions, Core, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, Depth, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, FINGER_ORDER, FORWARD, FaceCamera, FaceLandmarkName, FaceRecognizer, FacesOptions, FollowHead, FollowObject, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadBindings, GamepadController, GazeController, Gemini, GeminiOptions, GenerateSkyboxTool, GestureRecognition, GestureRecognitionOptions, GetWeatherTool, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, Handedness, Hands, HandsOptions, HeadGestureRecognition, HeadGestureRecognitionOptions, HeuristicGestureRecognizer, HeuristicHeadGestureRecognizer, HumanRecognizer, HumansOptions, Input, InputOptions, Interaction, InteractionOptions, Keycodes, LEFT, LEFT_VIEW_ONLY_LAYER, LayerManager, LayersOptions, Lighting, LightingOptions, LoadingSpinnerManager, LocalStorageAnchorStore, ManipulationAction, MediaPipeHandContext, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelLoader, ModelViewer, MouseController, NUM_HANDS, OCCLUDABLE_ITEMS_LAYER, ObjectDetector, ObjectsOptions, OcclusionPass, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, Physics, PhysicsOptions, PlaneDetector, PlanesOptions, PoseJointName, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixSplatManager, RadixSplatObject, Registry, ReticleOptions, Reticles, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SIMULATOR_PLANE_TRACKING_MODES, SOUND_PRESETS, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventType, SegmentCategory, SegmentationOptions, Segmenter, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, SetSimulatorPlaneTrackingModeEvent, ShowSimulatorInstructionsEvent, SimulatorAnchor, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorMode, SimulatorOptions, SkyboxAgent, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StreamState, StrokeRecognizer, StylizedFace, TensorFlowHandPoseEstimator, Tool, TransformScript, UIButton, UICard, UIDropdown, UIElement, UIExitButton, UIIcon, UIImage, UIOverlay, UIPanel, UIProgress, UIScrollView, UISlider, UIText, UITextInput, UIToggle, UP, User, VIEW_DEPTH_GAP, VideoFileStream, VideoLayer, VideoStream, VisibilityTransition, VolumeCategory, WaitFrame, WebXRHandContext, WebXRHandPoseEstimator, WebXRSessionEventType, WebXRSessionManager, World, WorldOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user, visualizeDepth, visualizeDepthMap, world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
+export { AI, AIOptions, ActiveControllers, Agent, AnchorManager, AnchoredObjects, AnchorsOptions, AudioListener, AudioPlayer, BACK, BackgroundMusic, CategoryVolumes, Context, ContextOptions, Core, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, Depth, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, FINGER_ORDER, FORWARD, FaceCamera, FaceLandmarkName, FaceRecognizer, FacesOptions, FollowHead, FollowObject, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadBindings, GamepadController, GazeController, Gemini, GeminiOptions, GenerateSkyboxTool, GestureRecognition, GestureRecognitionOptions, GetWeatherTool, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, Handedness, Hands, HandsOptions, HeadGestureRecognition, HeadGestureRecognitionOptions, HeuristicGestureRecognizer, HeuristicHeadGestureRecognizer, HumanRecognizer, HumansOptions, Input, InputOptions, Interaction, InteractionOptions, Keycodes, LEFT, LEFT_VIEW_ONLY_LAYER, LayerManager, LayersOptions, Lighting, LightingOptions, LoadingSpinnerManager, LocalStorageAnchorStore, ManipulationAction, MediaPipeHandContext, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelLoader, ModelViewer, MouseController, NUM_HANDS, OCCLUDABLE_ITEMS_LAYER, ObjectDetector, ObjectsOptions, OcclusionPass, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, Physics, PhysicsOptions, PlaceInFront, PlaneDetector, PlanesOptions, PoseJointName, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixSplatManager, RadixSplatObject, Registry, ReticleOptions, Reticles, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SIMULATOR_PLANE_TRACKING_MODES, SOUND_PRESETS, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventType, SegmentCategory, SegmentationOptions, Segmenter, SetSimulatorDayNightEvent, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, SetSimulatorPlaneTrackingModeEvent, SetSimulatorTimeOfDayEvent, SetSimulatorTouchJoystickEvent, SetSimulatorTwoFingerWalkEvent, ShowSimulatorInstructionsEvent, SimulatorAnchor, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorMode, SimulatorOptions, SimulatorUserAction, SkyboxAgent, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StreamState, StrokeRecognizer, StylizedFace, TensorFlowHandPoseEstimator, Tool, TransformScript, UIButton, UICard, UIDropdown, UIElement, UIExitButton, UIIcon, UIImage, UIOverlay, UIPanel, UIProgress, UIScrollView, UISlider, UIText, UITextInput, UIToggle, UP, User, VIEW_DEPTH_GAP, VideoFileStream, VideoLayer, VideoStream, VisibilityTransition, VolumeCategory, WaitFrame, WebXRHandContext, WebXRHandPoseEstimator, WebXRSessionEventType, WebXRSessionManager, World, WorldOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user, visualizeDepth, visualizeDepthMap, world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
 
 //# sourceMappingURL=xrblocks.js.map

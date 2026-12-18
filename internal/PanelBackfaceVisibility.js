@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.25.0
-* @commitid 1b29031
-* @builddate 2026-11-29T20:44:22.326Z
+* @version v0.26.0
+* @commitid 30281f1
+* @builddate 2026-12-18T18:20:18.477Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -658,14 +658,14 @@ function collectUIRoots(target) {
 function cloneUIStyle(style) {
 	if (!style || typeof style !== "object" || Array.isArray(style)) throw new Error("UI style must be an object.");
 	for (const [key, value] of Object.entries(style)) validateStyle(key, value, false);
-	return Object.fromEntries(Object.entries(style).map(([key, value]) => [key, cloneStyleValue(value)]));
+	return cloneStyleObject(style);
 }
 function createStyleProxy(target, stateOnly, onChange) {
 	return new Proxy(target, {
 		set(object, property, value) {
 			if (typeof property !== "string") return false;
 			validateStyle(property, value, stateOnly);
-			if (value === void 0) {
+			if (isClearedStyleValue(property, value)) {
 				if (!Reflect.has(object, property)) return true;
 				const previous = Reflect.get(object, property);
 				Reflect.deleteProperty(object, property);
@@ -690,7 +690,7 @@ function createStyleProxy(target, stateOnly, onChange) {
 }
 function createNestedStyleValue(property, value, onChange) {
 	if (!value || typeof value !== "object") return value;
-	if (isStateStyleKey(property)) return createStyleProxy(cloneStyleValue(value), true, onChange);
+	if (isStateStyleKey(property)) return createStyleProxy(cloneStyleObject(value), true, onChange);
 	if (property === "transform") return createTransformProxy(cloneStyleValue(value), onChange);
 	return value;
 }
@@ -739,7 +739,7 @@ function isUIRootKind(kind) {
 }
 function validateStyle(property, value, stateOnly) {
 	if (!(stateOnly ? STATE_STYLE_KEYS : STYLE_KEYS).has(property)) throw new Error(`Unknown UI style property "${property}".`);
-	if (value === void 0) return;
+	if (isClearedStyleValue(property, value)) return;
 	if (stateOnly && !STATE_STYLE_KEYS.has(property)) throw new Error(`UI state styles cannot change "${property}".`);
 	if (isStateStyleKey(property)) {
 		if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`UI style "${property}" must be an object.`);
@@ -817,6 +817,18 @@ function isSolidColor(value) {
 function isVector2Like(value) {
 	if (value === void 0 || value instanceof THREE.Vector2) return true;
 	return Array.isArray(value) && value.length === 2 && value.every((component) => typeof component === "number" ? Number.isFinite(component) : false);
+}
+/** Treats `undefined` and CSS-style `''` on paint/color keys as clearing the property. */
+function isClearedStyleValue(property, value) {
+	return value === void 0 || value === "" && (PAINT_KEYS.has(property) || COLOR_KEYS.has(property));
+}
+function cloneStyleObject(style) {
+	const entries = [];
+	for (const [key, value] of Object.entries(style)) {
+		if (isClearedStyleValue(key, value)) continue;
+		entries.push([key, isStateStyleKey(key) ? cloneStyleObject(value) : cloneStyleValue(value)]);
+	}
+	return Object.fromEntries(entries);
 }
 function cloneStyleValue(value) {
 	if (value instanceof THREE.Color) return value.clone();
@@ -985,9 +997,19 @@ function isFiniteVector(value) {
 //#endregion
 //#region src/interaction/SemanticControl.ts
 const CONTROLS = /* @__PURE__ */ new WeakMap();
+let hasNonScriptControls = false;
 /** Registers one built-in semantic control without exposing UI internals. */
 function registerSemanticControl(object, state) {
+	if (object.isXRScript !== true) hasNonScriptControls = true;
 	CONTROLS.set(object, state);
+}
+/**
+* Returns whether any non-Script Object3D has registered as a semantic control.
+* Built-in UI controls all extend Script, so scene scans can skip WeakMap
+* lookups on plain meshes when this is false.
+*/
+function hasNonScriptSemanticControls() {
+	return hasNonScriptControls;
 }
 function isSemanticControl(object) {
 	return CONTROLS.has(object);
@@ -1005,6 +1027,13 @@ function validateUIAppearance(value) {
 }
 //#endregion
 //#region src/ui/components/UICard.ts
+const CARD_ANCHORS = {
+	left: 0,
+	bottom: 0,
+	center: .5,
+	right: 1,
+	top: 1
+};
 /** The only world-transform root in a spatial UI tree. */
 var UICard = class extends UIElement {
 	constructor({ size = {}, pixelSize = .001, anchorX = "center", anchorY = "center", appearance = "surface", manipulation, edge = false, ...options } = {}) {
@@ -1554,6 +1583,6 @@ function updatePanelBackfaceVisibility(root, camera) {
 	});
 }
 //#endregion
-export { UIElement as A, registerUIPresentationObject as B, isManipulationActionEnabled as C, getObjectTargetPoint as D, ManipulationAction as E, getUIPresentationObject as F, MeshScript as G, TransformScript as H, getUIRevision as I, isDefaultScriptMethod as J, Script as K, getUIStructureRevision as L, collectUIRoots as M, getUIElementKind as N, objectIsDescendantOf as O, getUIPresentationBounds as P, isUIElement as R, isHandleAction as S, normalizeRotationAxis as T, resumeTransformScripts as U, DEFAULT_GRADIENT_PANEL_PROPS as V, suspendTransformScripts as W, getSemanticControl as _, closeDropdownsOutside as a, registerSemanticControl as b, updateScrollViewLayout as c, getUICardEdgeOptions as d, measureUICardContentHeight as f, validateUIAppearance as g, setUICardContentMeasurer as h, UIDropdownOption as i, cloneUIStyle as j, traverseUtil as k, UICard as l, setResolvedUICardSize as m, updatePanelBackfaceVisibility as n, UIScrollView as o, measureUICardMinContentWidth as p, ScriptMixin as q, UIDropdown as r, bindScrollView as s, PANEL_BACKFACE_MARKER as t, getResolvedUICardSize as u, isSemanticControl as v, normalizeManipulationConfig as w, cloneScaleOptions as x, isSemanticControlDisabled as y, markUIElementDirty as z };
+export { objectIsDescendantOf as A, isUIElement as B, cloneScaleOptions as C, normalizeRotationAxis as D, normalizeManipulationConfig as E, getUIElementKind as F, resumeTransformScripts as G, registerUIPresentationObject as H, getUIPresentationBounds as I, Script as J, suspendTransformScripts as K, getUIPresentationObject as L, UIElement as M, cloneUIStyle as N, ManipulationAction as O, collectUIRoots as P, getUIRevision as R, registerSemanticControl as S, isManipulationActionEnabled as T, DEFAULT_GRADIENT_PANEL_PROPS as U, markUIElementDirty as V, TransformScript as W, isDefaultScriptMethod as X, ScriptMixin as Y, validateUIAppearance as _, closeDropdownsOutside as a, isSemanticControl as b, updateScrollViewLayout as c, getResolvedUICardSize as d, getUICardEdgeOptions as f, setUICardContentMeasurer as g, setResolvedUICardSize as h, UIDropdownOption as i, traverseUtil as j, getObjectTargetPoint as k, CARD_ANCHORS as l, measureUICardMinContentWidth as m, updatePanelBackfaceVisibility as n, UIScrollView as o, measureUICardContentHeight as p, MeshScript as q, UIDropdown as r, bindScrollView as s, PANEL_BACKFACE_MARKER as t, UICard as u, getSemanticControl as v, isHandleAction as w, isSemanticControlDisabled as x, hasNonScriptSemanticControls as y, getUIStructureRevision as z };
 
 //# sourceMappingURL=PanelBackfaceVisibility.js.map

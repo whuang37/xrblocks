@@ -76,9 +76,9 @@ export declare function isSerializerRenderer(renderer?: unknown): renderer is Se
 export declare function resolveSerializerRenderer(serializer?: SerializerRenderer | SerializerRendererFactory): Promise<SerializerRenderer>;
 //#endregion
 //#region src/ai/AIOptions.d.ts
-export declare const GEMINI_DEFAULT_FLASH_MODEL = "gemini-3.8-flash";
-export declare const GEMINI_DEFAULT_LIVE_MODEL = "gemini-3.8-live";
-export declare const GEMINI_DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1";
+export declare const GEMINI_DEFAULT_FLASH_MODEL = "gemini-4-hydrogen";
+export declare const GEMINI_DEFAULT_LIVE_MODEL = "gemini-4-live";
+export declare const GEMINI_DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3";
 /**
  * Non-live configuration for the Gemini Interactions API
  * (`client.interactions.create`). `model` and `input` come from each query
@@ -2036,6 +2036,8 @@ export declare class Interaction {
   getResolvedRay(controller: Controller): ResolvedRay | undefined;
   isPointingAt(object: THREE.Object3D): boolean;
   isSelectingAt(object: THREE.Object3D): boolean;
+  /** Whether `controller` is selecting but started on nothing interactive. */
+  isSelectingNothing(controller: Controller): boolean;
   isHovered(object: THREE.Object3D): boolean;
   getIntersectionAt(object: THREE.Object3D, controller?: Controller): THREE.Intersection | null;
   /**
@@ -2576,6 +2578,15 @@ export interface SimulatorHandPhysicsOptions {
   restitution: number;
 }
 export declare class SimulatorOptions {
+  /**
+   * Initial simulator camera position in meters.
+   *
+   * When left at its default without explicit assignment or mutation, the active
+   * environment manifest's `initialCameraPose.position` is used on startup.
+   * Setting or mutating this field overrides only the camera position;
+   * `manifest.initialCameraPose.quaternion` (when set) still supplies the
+   * initial orientation.
+   */
   initialCameraPosition: {
     x: number;
     y: number;
@@ -2617,6 +2628,15 @@ export declare class SimulatorOptions {
     enabled: boolean;
     element: string;
   };
+  /** An on-screen thumbstick for walking, shown only on touchscreens. */
+  touchJoystick: {
+    enabled: boolean;
+    element: string;
+  };
+  /** Walking by dragging two fingers on a touchscreen. */
+  twoFingerWalk: {
+    enabled: boolean;
+  };
   geminiLivePanel: {
     enabled: boolean;
     element: string;
@@ -2627,6 +2647,7 @@ export declare class SimulatorOptions {
   navMesh: {
     enabled: boolean;
     showDebugVisualizations: boolean;
+    /** Eye height above the navmesh in meters; tracks the initial camera height until explicitly set. */
     eyeHeight: number;
   };
   /** Controls the isolated physics world used by the desktop simulator. */
@@ -3329,6 +3350,7 @@ export declare class Options {
   splats: SplatsOptions;
   transition: XRTransitionOptions;
   camera: {
+    fov: number;
     near: number;
     far: number;
   };
@@ -3418,7 +3440,9 @@ export declare class Options {
    */
   useSerializer(serializer?: SerializerRenderer | SerializerRendererFactory): this;
   /**
-   * Sets the session mode to VR and disables the simulator passthrough scene.
+   * Sets the session mode to VR and replaces the default simulator environments
+   * with an empty virtual environment (resetting `activeEnvironmentIndex` to
+   * `0`), unless custom simulator environments were already configured.
    */
   enableVR(): this;
   /**
@@ -4798,6 +4822,23 @@ declare abstract class BaseAIModel {
 }
 //#endregion
 //#region src/ai/Gemini.d.ts
+export interface GeminiImageGenerateOptions {
+  /** Output resolution tier (`'1K'`/`'2K'`/`'4K'`; `'8K'` on Nano Banana 3, `'512'` on 3.1 Flash Image). */
+  imageSize?: '512' | '1K' | '2K' | '4K' | '8K' | (string & {});
+  /** Output aspect ratio (e.g. `'1:1'`, `'4:3'`, `'16:9'`). */
+  aspectRatio?: string;
+  /** Output MIME type (e.g. `'image/png'`, `'image/jpeg'`). */
+  mimeType?: string;
+  /**
+   * Background mode supported by Nano Banana 3 (`'transparent'` outputs PNG
+   * and cannot be combined with `'image/jpeg'`).
+   */
+  background?: 'auto' | 'opaque' | 'transparent';
+  /** Reasoning effort for models that support thinking (e.g. Nano Banana 3). */
+  thinkingLevel?: 'minimal' | 'medium' | 'high';
+  /** Optional AbortSignal to cancel the underlying HTTP request. */
+  signal?: AbortSignal;
+}
 export interface GeminiQueryInput {
   type: 'live' | 'text' | 'uri' | 'base64' | 'multiPart';
   action?: 'start' | 'stop' | 'send';
@@ -4855,7 +4896,7 @@ export declare class Gemini extends BaseAIModel {
   protected queryWithExponentialFalloff(input: GeminiQueryInput | {
     prompt: string;
   }): Promise<GeminiResponse | null>;
-  generate(prompt: string | string[], type?: 'image', systemInstruction?: string, model?: string): Promise<string | undefined>;
+  generate(prompt: string | string[], type?: 'image', systemInstruction?: string, model?: string, options?: GeminiImageGenerateOptions): Promise<string | undefined>;
   hasApiKey(): Promise<boolean>;
 }
 //#endregion
@@ -4959,7 +5000,7 @@ export declare class AI extends Script {
     isAvailable: boolean | typeof GoogleGenAITypes.Modality | undefined;
   };
   isLiveAvailable(): false | typeof GoogleGenAITypes.Modality | undefined;
-  generate(prompt: string | string[], type?: 'image', systemInstruction?: string, model?: string): Promise<string | undefined>;
+  generate(prompt: string | string[], type?: 'image', systemInstruction?: string, model?: string, options?: GeminiImageGenerateOptions): Promise<string | undefined>;
   /**
    * Create a sample keys.json file structure for reference
    * @returns Sample keys.json structure
@@ -6178,7 +6219,7 @@ export declare const DEFAULT_DEVICE_CAMERA_WIDTH = 1280;
  * Corresponds to a 720p resolution.
  */
 export declare const DEFAULT_DEVICE_CAMERA_HEIGHT = 720;
-export declare const XR_BLOCKS_ASSETS_PATH = "https://cdn.jsdelivr.net/gh/xrblocks/assets@5582bd1b2d1a4e19f7ee7093b63a5ee328e974ac/";
+export declare const XR_BLOCKS_ASSETS_PATH = "https://cdn.jsdelivr.net/gh/xrblocks/assets@50261f20ed9496afea733588c6ed7e8806d99527/";
 //#endregion
 //#region src/core/components/ScreenshotSynthesizer.d.ts
 export declare class ScreenshotSynthesizer {
@@ -6464,12 +6505,18 @@ export declare class ScriptsManager extends THREE.EventDispatcher<ScriptsManager
   private readonly initScriptFunction;
   private readonly activeScripts;
   private readonly hookScripts;
+  private readonly orderedGlobalHooks;
+  private readonly dirtyGlobalHooks;
   private readonly pendingInitializations;
   private readonly seenScripts;
+  private readonly sceneOrderScripts;
+  private readonly offSceneActiveScripts;
   private readonly interactionCandidates;
   private readonly failedScripts;
   private readonly syncPromises;
   private readonly traversalStack;
+  private readonly scriptsToStart;
+  private readonly ancestorStack;
   private disposed;
   private disposalPromise?;
   /** Whether to catch all exceptions thrown by developer scripts. */
@@ -6497,11 +6544,17 @@ export declare class ScriptsManager extends THREE.EventDispatcher<ScriptsManager
   callTargeted(path: Iterable<Script>, context: string, callback: (script: Script) => void): void;
   /**
    * Initializes a script and adds it to the set of scripts which will receive
-   * callbacks. Concurrent calls share one initialization.
+   * callbacks. By default, uninitialized descendant scripts in its subtree are
+   * initialized bottom-up first. Concurrent calls share one initialization.
    * @param script - The script to initialize
+   * @param options - Optional initialization behavior overrides.
    * @returns A promise which resolves when the script is initialized.
    */
-  initScript(script: Script): Promise<void>;
+  initScript(script: Script, options?: {
+    includeDescendants?: boolean;
+  }): Promise<void>;
+  private initSubtreeDescendants;
+  private startScriptInit;
   private finishInitialization;
   /**
    * Uninitializes a script calling dispose and removes it from the set of
@@ -6514,9 +6567,24 @@ export declare class ScriptsManager extends THREE.EventDispatcher<ScriptsManager
   dispose(): Promise<void>;
   private finishDisposal;
   private disposeScript;
-  /** Helper for scene traversal to avoid closure allocation. */
-  private checkScript;
+  private collectPendingDescendantPromises;
+  /**
+   * Scans the scene in left-to-right pre-order to collect direct-touch
+   * candidates and detect changes in deterministic scene-graph execution order
+   * for global hooks. Any newly discovered or disconnected-pending scripts are
+   * started in exact left-to-right bottom-up post-order from the collected list
+   * without a second scene traversal.
+   */
   private scanScene;
+  private startPendingScriptsBottomUp;
+  private startDiscoveredScript;
+  /**
+   * Uninitializes any active, pending, or failed scripts (and drops stale
+   * direct-touch candidates) that are no longer connected to `scene` (or were
+   * moved under an `xrblocksPrivate` subtree) without traversing the entire
+   * scene graph.
+   */
+  pruneDisconnectedScripts(scene: THREE.Scene): void;
   /**
    * Finds all scripts in the scene and initializes them or uninitializes them.
    * Returns a promise which resolves when all new scripts finish initializing.
@@ -6539,6 +6607,8 @@ export declare class ScriptsManager extends THREE.EventDispatcher<ScriptsManager
   onXRSessionStarted: (session: XRSession) => void;
   onXRSessionEnded: () => void;
   onSimulatorStarted: () => void;
+  private markActiveGlobalHooksDirty;
+  private rebuildOrderedGlobalHook;
   private callHook;
   private hasOverriddenHook;
   private hasIndexedHook;
@@ -6801,58 +6871,6 @@ export declare class XRReferenceSpaceCache {
   convertPose(pose: XRRigidTransform, from: XRReferenceSpaceType | XRSpace, to: XRReferenceSpaceType | XRSpace, frame: XRFrame): XRRigidTransform | null;
 }
 //#endregion
-//#region src/simulator/scene/SimulatorEnvironmentManifest.d.ts
-type SimulatorVector3Tuple = [number, number, number];
-type SimulatorQuaternionTuple = [number, number, number, number];
-type SimulatorPhysicsMode = false | 'fixed' | 'dynamic';
-interface SimulatorLocationDefinition {
-  /** Short agent-facing description of the location's intended use. */
-  description: string;
-  /** World-space coordinates accepted directly by simulator controls. */
-  position: SimulatorVector3Tuple;
-}
-type SimulatorLocations = Record<string, SimulatorLocationDefinition>;
-interface SimulatorObjectDefinition {
-  id?: string;
-  assetPath?: string;
-  object?: THREE.Object3D;
-  position?: SimulatorVector3Tuple;
-  quaternion?: SimulatorQuaternionTuple;
-  scale?: SimulatorVector3Tuple;
-  visible?: boolean;
-  detectObject?: boolean;
-  label?: string;
-  data?: unknown;
-  physics?: SimulatorPhysicsMode;
-}
-interface SimulatorDayNightLightingDefinition {
-  kind: 'dayNight';
-  nightScenePath: string;
-  pairing: 'bake-crossfade-v1';
-}
-interface SimulatorSceneManifest {
-  name?: string;
-  scenePath?: string;
-  videoPath?: string;
-  scenePlanesPath?: string;
-  navMeshPath?: string;
-  position?: SimulatorVector3Tuple;
-  quaternion?: SimulatorQuaternionTuple;
-  scale?: SimulatorVector3Tuple;
-  locations?: SimulatorLocations;
-  objects?: SimulatorObjectDefinition[];
-  lighting?: SimulatorDayNightLightingDefinition;
-}
-interface ResolvedSimulatorSceneManifest extends Omit<SimulatorSceneManifest, 'scenePath' | 'videoPath' | 'scenePlanesPath' | 'navMeshPath' | 'objects' | 'lighting'> {
-  scenePath?: string;
-  videoPath?: string;
-  scenePlanesPath?: string;
-  navMeshPath?: string;
-  objects: SimulatorObjectDefinition[];
-  lighting?: SimulatorDayNightLightingDefinition;
-  manifestUrl: string;
-}
-//#endregion
 //#region src/depth/DepthTextures.d.ts
 export declare class DepthTextures {
   private options;
@@ -6946,8 +6964,10 @@ export declare class DepthMesh extends MeshScript {
     };
   } | undefined;
   /**
-   * Sets a custom material (such as a WebGPU NodeMaterial) and registers a
-   * callback to synchronize uniforms on depth updates.
+   * Sets a custom material (such as a ShaderMaterial or WebGPU NodeMaterial)
+   * and registers a callback to synchronize uniforms on depth updates.
+   * Existing uniforms on the material are preserved while missing depth
+   * texture uniforms are attached as live references.
    *
    * @param material - The material to apply to the depth mesh.
    * @param onUpdate - Optional callback invoked whenever depth uniforms change.
@@ -7176,6 +7196,11 @@ declare class SimulatorControllerState {
   localControllerPositions: THREE.Vector3[];
   localControllerOrientations: THREE.Quaternion[];
   currentControllerIndex: number;
+  /**
+   * On-screen touch joystick deflection, -1 to 1 on each axis. Positive y is
+   * pulled back, matching a gamepad's left stick.
+   */
+  touchJoystick: THREE.Vector2;
 }
 //#endregion
 //#region src/simulator/handPoses/HandPoseJoints.d.ts
@@ -7332,6 +7357,65 @@ declare class SimulatorHands {
   onHandednessChanged?: (handedness: 'left' | 'right') => void;
 }
 //#endregion
+//#region src/simulator/scene/SimulatorEnvironmentManifest.d.ts
+type SimulatorVector3Tuple = [number, number, number];
+type SimulatorQuaternionTuple = [number, number, number, number];
+type SimulatorPhysicsMode = false | 'fixed' | 'dynamic';
+interface SimulatorCameraPoseDefinition {
+  /** World-space initial camera position in meters. */
+  position?: SimulatorVector3Tuple;
+  /** World-space initial camera orientation quaternion `[x, y, z, w]`. */
+  quaternion?: SimulatorQuaternionTuple;
+}
+interface SimulatorLocationDefinition {
+  /** Short agent-facing description of the location's intended use. */
+  description: string;
+  /** World-space coordinates accepted directly by simulator controls. */
+  position: SimulatorVector3Tuple;
+}
+type SimulatorLocations = Record<string, SimulatorLocationDefinition>;
+interface SimulatorObjectDefinition {
+  id?: string;
+  assetPath?: string;
+  object?: THREE.Object3D;
+  position?: SimulatorVector3Tuple;
+  quaternion?: SimulatorQuaternionTuple;
+  scale?: SimulatorVector3Tuple;
+  visible?: boolean;
+  detectObject?: boolean;
+  label?: string;
+  data?: unknown;
+  physics?: SimulatorPhysicsMode;
+}
+interface SimulatorDayNightLightingDefinition {
+  kind: 'dayNight';
+  nightScenePath: string;
+  pairing: 'bake-crossfade-v1';
+}
+interface SimulatorSceneManifest {
+  name?: string;
+  scenePath?: string;
+  videoPath?: string;
+  scenePlanesPath?: string;
+  navMeshPath?: string;
+  position?: SimulatorVector3Tuple;
+  quaternion?: SimulatorQuaternionTuple;
+  scale?: SimulatorVector3Tuple;
+  initialCameraPose?: SimulatorCameraPoseDefinition;
+  locations?: SimulatorLocations;
+  objects?: SimulatorObjectDefinition[];
+  lighting?: SimulatorDayNightLightingDefinition;
+}
+interface ResolvedSimulatorSceneManifest extends Omit<SimulatorSceneManifest, 'scenePath' | 'videoPath' | 'scenePlanesPath' | 'navMeshPath' | 'objects' | 'lighting'> {
+  scenePath?: string;
+  videoPath?: string;
+  scenePlanesPath?: string;
+  navMeshPath?: string;
+  objects: SimulatorObjectDefinition[];
+  lighting?: SimulatorDayNightLightingDefinition;
+  manifestUrl: string;
+}
+//#endregion
 //#region src/simulator/internal/navmesh/SimulatorNavMesh.d.ts
 interface PathfindingNode {
   vertexIds: number[];
@@ -7353,7 +7437,7 @@ interface SimulatorNavMeshPath {
 }
 interface PreparedSimulatorNavMesh {
   enabled: boolean;
-  eyeHeight: number;
+  eyeHeight?: number;
   pathfinding?: PathfindingInstance;
   zone?: PathfindingZone;
   debugGeometry?: THREE.BufferGeometry;
@@ -7368,7 +7452,8 @@ declare class SimulatorNavMesh {
   private zoneId;
   private groupId;
   private currentNode;
-  private eyeHeight;
+  private configuredEyeHeight?;
+  private defaultEyeHeight?;
   private debugVisualizationVisible;
   constructor();
   get constrained(): boolean;
@@ -7376,6 +7461,9 @@ declare class SimulatorNavMesh {
   showDebugVisualizations(visible?: boolean): void;
   prepareEnvironment(manifest: ResolvedSimulatorSceneManifest, options: SimulatorOptions): Promise<PreparedSimulatorNavMesh>;
   commitEnvironment(prepared: PreparedSimulatorNavMesh): void;
+  /** Sets the fallback eye height used when `options.navMesh.eyeHeight` is unset. */
+  setDefaultEyeHeight(eyeHeight: number): void;
+  private resolveEyeHeight;
   dispose(): void;
   private setDebugGeometry;
   setGeometry(geometry: THREE.BufferGeometry): Promise<void>;
@@ -7448,7 +7536,7 @@ declare class SimulatorControlMode {
   private getHandOrigin;
   limitMovementAtReachEdge(idx: number, localPos: THREE.Vector3, delta: THREE.Vector3): void;
   updateControllerPositions(): void;
-  rotateOnPointerMove(event: MouseEvent, objectQuaternion: THREE.Quaternion, multiplier?: number): void;
+  rotateOnPointerMove(event: Pick<MouseEvent, 'movementX' | 'movementY'>, objectQuaternion: THREE.Quaternion, multiplier?: number): void;
   enableSimulatorHands(): void;
   disableSimulatorHands(): void;
 }
@@ -7479,6 +7567,13 @@ declare class SimulatorInterface {
   private readonly simulatorElementsLoader;
   private elements;
   private interfaceVisible;
+  private touchJoystickElement?;
+  /** Whether the settings and options want the touch joystick. */
+  private touchJoystickWanted;
+  /** Whether the user has touched the screen, or the main pointer is touch. */
+  private touchSeen;
+  private simulatorMode;
+  private simulatorControls?;
   private _gamepadToast?;
   private _gamepadSettings?;
   private gamepadController?;
@@ -7514,6 +7609,10 @@ declare class SimulatorInterface {
   showInstructions(simulatorOptions: SimulatorOptions, simulatorMode?: SimulatorMode): void;
   showGeminiLivePanel(simulatorOptions: SimulatorOptions): void;
   createHandPosePanel(simulatorOptions: SimulatorOptions, simulatorHands: SimulatorHands): void;
+  createTouchJoystick(simulatorOptions: SimulatorOptions, simulatorControls: SimulatorControls): void;
+  private onFirstTouch;
+  /** Shows the joystick only where it can walk, and keeps the hint in step. */
+  private syncTouchJoystick;
   createOverlayInstructions(simulatorOptions: SimulatorOptions, simulatorMode: SimulatorMode): void;
   /**
    * Starts the 5-second idle timer after the simulator finishes initializing.
@@ -7531,6 +7630,7 @@ declare class SimulatorInterface {
   private clearOverlayTimers;
   hideUiElements(): void;
   showUiElements(): void;
+  /** Returns whether the simulator overlay UI elements are currently visible. */
   getInterfaceVisible(): boolean;
   toggleInterfaceVisible(): void;
   private _initGamepadUI;
@@ -7549,6 +7649,10 @@ interface ISimulatorSettingsPanelElement extends HTMLElement {
   instructionsEnabled?: boolean;
   handPhysicsAvailable: boolean;
   handPhysicsEnabled: boolean;
+  touchJoystickAvailable?: boolean;
+  touchJoystickEnabled?: boolean;
+  twoFingerWalkAvailable?: boolean;
+  twoFingerWalkEnabled?: boolean;
   dayNightAvailable: boolean;
   dayNightEnabled: boolean;
   timeOfDay: number;
@@ -7574,6 +7678,9 @@ declare class SimulatorControls {
   renderer?: WebGLOrWebGPURenderer;
   private simulatorOptions?;
   private activePointerId?;
+  /** The canvas's own touch-action, restored when touch is handed back. */
+  private previousTouchAction;
+  private claimsTouch;
   private connected;
   private initialized;
   get enabled(): boolean;
@@ -7614,8 +7721,14 @@ declare class SimulatorControls {
   private onSetSimulatorMode;
   dispose(): void;
   setEnabled(value: boolean): void;
+  /**
+   * Claims touch on the canvas while the controls handle input. Otherwise the
+   * browser turns touch drags into panning and cancels them.
+   */
+  private syncTouchAction;
   private cancelPointerInteraction;
   private endPointerInteraction;
+  private capturePointer;
   private releasePointerCapture;
 }
 //#endregion
@@ -7761,7 +7874,11 @@ export interface Injectable {
 export declare function callInitWithDependencyInjection(script: Injectable, registry: Registry, fallback: unknown): Promise<void>;
 //#endregion
 //#region src/simulator/userActions/SimulatorUserAction.d.ts
-declare class SimulatorUserAction implements Injectable {
+/**
+ * Base class for custom scripted actions passed to
+ * `SimulatorUser.loadJourney()`.
+ */
+export declare class SimulatorUserAction implements Injectable {
   static dependencies: {};
   init(_options?: object): Promise<void>;
   play(_options?: object): Promise<void>;
@@ -7784,6 +7901,10 @@ declare class SimulatorUser extends Script {
   }): void;
   stopJourney(): void;
   isOnJourneyId(id: number): boolean;
+  /**
+   * Runs each action sequentially, awaiting dependency-injected `init()` before
+   * `play()`. Rejects if an action declares a missing required dependency.
+   */
   loadJourney(actions: SimulatorUserAction[]): Promise<void>;
 }
 //#endregion
@@ -8208,6 +8329,7 @@ export declare class PlaneDetector extends Script {
   private _xrRefSpace?;
   private renderer;
   private usingSimulatorPlanes;
+  constructor();
   /**
    * Initializes the PlaneDetector.
    */
@@ -9512,11 +9634,19 @@ declare class SimulatorWorld {
   private createMeshSource;
 }
 declare namespace Simulator_d_exports {
-  export { Simulator, SimulatorUserPath };
+  export { Simulator, SimulatorSetEnvironmentOptions, SimulatorUserPath };
 }
 interface SimulatorUserPath {
   target: THREE.Vector3;
   path: THREE.Vector3[];
+}
+interface SimulatorSetEnvironmentOptions {
+  /**
+   * When true, resets the simulator camera to the loaded environment's initial
+   * camera pose using the same precedence as startup. Defaults to false so
+   * runtime environment switches preserve the user's current camera pose.
+   */
+  resetCameraPose?: boolean;
 }
 declare class Simulator extends Script {
   private renderMainScene;
@@ -9576,9 +9706,10 @@ declare class Simulator extends Script {
   /**
    * Loads and activates a simulator environment at runtime.
    */
-  setEnvironment(manifestPath: string): Promise<void>;
-  setEnvironment(name: string, manifestPath: string): Promise<void>;
+  setEnvironment(manifestPath: string, options?: SimulatorSetEnvironmentOptions): Promise<void>;
+  setEnvironment(name: string, manifestPath: string, options?: SimulatorSetEnvironmentOptions): Promise<void>;
   private activateEnvironment;
+  private applyInitialCameraPose;
   /** Current simulator plane tracking mode (`'auto'`, `'hardcoded'`, or `'realistic'`). */
   get planeTrackingMode(): SimulatorPlaneTrackingMode;
   /** True when realistic depth-based WebWorker plane tracking is currently active. */
@@ -10059,16 +10190,29 @@ export declare class Core {
   private runInitialization;
   private initialize;
   /**
+   * Initializes core engine system scripts before application scripts, then
+   * synchronizes the scene until scripts added during `init()` also settle
+   * before the first update frame runs.
+   */
+  private initializeInitialScripts;
+  private initializeCoreScripts;
+  /**
+   * Synchronizes and initializes scripts until no additional scripts are
+   * discovered, so children added during a parent's `init()` are ready before
+   * the first update frame runs.
+   */
+  private syncInitialScripts;
+  /**
    * The main update loop, called every frame by the renderer. It orchestrates
    * all per-frame updates for subsystems and scripts.
    *
    * Order:
-   * 1. Sample physical input.
-   * 2. Run Script updates.
-   * 3. Reconcile UI layout and world matrices.
+   * 1. Sample physical input and prune externally removed scripts.
+   * 2. Run Script updates in scene-graph pre-order, then prune scripts removed during update.
+   * 3. Reconcile UI layout, sync direct-touch candidates, and update world matrices.
    * 4. Raycast and resolve Interaction.
-   * 5. Present Interaction state.
-   * 6. Render the world and overlays.
+   * 5. Sync scene scripts once per frame for additions/removals from update or interaction.
+   * 6. Present Interaction state and render the world and overlays.
    * @param time - The current time in milliseconds.
    * @param frame - The WebXR frame object, if in an XR session.
    */
@@ -10870,6 +11014,18 @@ export declare class SimulatorHandPoseChangeRequestEvent extends Event {
   constructor(pose: SimulatorHandPose);
 }
 //#endregion
+//#region src/simulator/events/SimulatorLightingEvents.d.ts
+export declare class SetSimulatorTimeOfDayEvent extends Event {
+  timeOfDay: number;
+  static type: string;
+  constructor(timeOfDay: number);
+}
+export declare class SetSimulatorDayNightEvent extends Event {
+  enabled: boolean;
+  static type: string;
+  constructor(enabled: boolean);
+}
+//#endregion
 //#region src/simulator/events/SimulatorModeEvents.d.ts
 export declare class SetSimulatorModeEvent extends Event {
   simulatorMode: SimulatorMode;
@@ -10896,6 +11052,18 @@ export declare class SetSimulatorPlaneTrackingModeEvent extends Event {
   mode: SimulatorPlaneTrackingMode;
   static type: string;
   constructor(mode: SimulatorPlaneTrackingMode);
+}
+//#endregion
+//#region src/simulator/events/SimulatorTouchEvents.d.ts
+export declare class SetSimulatorTouchJoystickEvent extends Event {
+  enabled: boolean;
+  static type: string;
+  constructor(enabled: boolean);
+}
+export declare class SetSimulatorTwoFingerWalkEvent extends Event {
+  enabled: boolean;
+  static type: string;
+  constructor(enabled: boolean);
 }
 //#endregion
 //#region src/simulator/handPoses/HandPoseFK.d.ts
@@ -11253,8 +11421,10 @@ export declare function add(...object: THREE.Object3D[]): THREE.Scene<THREE.Obje
  */
 export declare function init(options?: Options): Promise<void>;
 /**
- * Manually initializes a Script and resolves after its dependencies and
- * lifecycle initialization are complete.
+ * Manually initializes a Script (and any uninitialized descendant scripts in
+ * its subtree, bottom-up) and resolves after its dependencies and lifecycle
+ * initialization are complete. Attach async scripts to the scene before
+ * calling `initScript()` so the frame loop does not treat them as removed.
  */
 export declare function initScript(script: Script): Promise<void>;
 /**
@@ -11480,6 +11650,67 @@ export declare class Orbit extends TransformScript {
   private rebasePlane;
   private applyPosition;
   private applyClearance;
+}
+//#endregion
+//#region src/placement/PlaceInFront.d.ts
+export interface PlaceInFrontOptions {
+  /**
+   * Camera-space offset in meters relative to the viewer's initial horizontal
+   * eye pose (negative Z is forward). Defaults to the parent's local `position`
+   * when `init()` runs.
+   */
+  offset?: THREE.Vector3Like;
+  /**
+   * Called after every successful placement: during `init()` when not
+   * presenting WebXR, on `onSimulatorStarted()`, on the first simulator frame
+   * if the camera pose settled or changed, on the first tracked WebXR frame
+   * after `onXRSessionStarted()`, and on manual `place()` calls.
+   */
+  onPlaced?: () => void;
+}
+/**
+ * Places its parent once relative to the viewer's initial horizontal eye pose
+ * on desktop fallback, simulator start, and the first tracked WebXR frame.
+ */
+export declare class PlaceInFront extends TransformScript {
+  static dependencies: {
+    camera: typeof THREE.Camera;
+    renderer: typeof RendererHolder;
+  };
+  private camera?;
+  private renderer?;
+  private readonly hasExplicitOffset;
+  private readonly onPlaced?;
+  private readonly offset;
+  private readonly rotationOffset;
+  private readonly cameraWorldPosition;
+  private readonly cameraWorldQuaternion;
+  private readonly cameraYaw;
+  private readonly lastCameraWorldPosition;
+  private readonly lastCameraYaw;
+  private readonly targetPosition;
+  private readonly targetQuaternion;
+  private readonly parentWorldQuaternion;
+  private capturedInitialOffsets;
+  private hasPlaced;
+  private pendingPlacement;
+  constructor(options?: PlaceInFrontOptions);
+  init({ camera, renderer }: {
+    camera: THREE.Camera;
+    renderer: RendererHolder;
+  }): void;
+  onSimulatorStarted(): void;
+  onXRSessionStarted(): void;
+  onXRSessionEnded(): void;
+  update(_time?: number, frame?: XRFrame): void;
+  /**
+   * Places the parent at its configured offset and relative rotation in front
+   * of the camera's current horizontal eye pose, then invokes `onPlaced` if
+   * placement succeeded.
+   */
+  place(): boolean;
+  private readCameraHorizontalPose;
+  private hasCameraPoseChanged;
 }
 //#endregion
 //#region src/placement/VisibilityTransition.d.ts
@@ -12676,7 +12907,7 @@ export declare class LocalStorageAnchorStore implements AnchorStore {
   private write;
 }
 declare namespace xrblocks_d_exports {
-  export { AI, AIModel, AIOptions, ActiveControllers, Agent, AgentLifecycleCallbacks, AnchorCapability, AnchorManager, AnchorRecord, AnchorRestoreResult, AnchorRestoreStatus, AnchorStorageLike, AnchorStore, AnchoredObjectFactory, AnchoredObjects, AnchorsOptions, AudioListener, AudioListenerOptions, AudioPlayer, AudioPlayerOptions, AutomationModeOptions, BACK, BackgroundKeyOptions, BackgroundMusic, BaseManipulationEvent, CameraParametersSnapshot, CameraSnapshot, CategoryVolumes, ColorStop, Constructor, Context, ContextOptions, Controller, ControllerEventMap, Core, CoreLifecycleState, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, DeepPartial, DeepReadonly, Depth, DepthArray, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, DeviceCameraParameters, DigitName, DurationLike, FINGER_ORDER, FORWARD, FaceBlendshape, FaceCamera, FaceCameraMode, FaceCameraOptions, FaceLandmark, FaceLandmarkName, FaceRecognizer, FacesOptions, FingerName, FollowHead, FollowHeadOptions, FollowObject, FollowObjectMode, FollowObjectOptions, FormFactor, FramebufferScaleFactor, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadAction, GamepadBindings, GamepadController, GazeController, Gemini, GeminiInteractionConfig, GeminiOptions, GeminiQueryInput, GeminiTokenProvider, GenerateSkyboxTool, GestureConfiguration, GestureDetectionResult, GestureEvent, GestureEventDetail, GestureEventType, GestureHandedness, GestureRecognition, GestureRecognitionOptions, GestureRecognizer, GestureScoreMap, GetWeatherArgs, GetWeatherTool, GradientPaint, GradientType, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, HandContext, HandLabel, Handedness, Hands, HandsOptions, HeadGestureConfiguration, HeadGestureContext, HeadGestureDetectionResult, HeadGestureEvent, HeadGestureEventDetail, HeadGestureEventMap, HeadGestureRecognition, HeadGestureRecognitionOptions, HeadGestureRecognizer, HeadGestureScoreMap, HeadPoseSample, HeuristicGestureDetector, HeuristicGestureRecognizer, HeuristicHeadGestureDetector, HeuristicHeadGestureRecognizer, HeuristicHeadGestureRecognizerOptions, HitSurfaceOptions, HoverEvent, HumanRecognizer, HumansOptions, Injectable, InjectableConstructor, Input, InputOptions, Interaction, InteractionOptions, InteractionSource, InteractionSourceType, JointName, JointPositions, KeyEvent, Keycodes, KeysJson, LEFT, LEFT_VIEW_ONLY_LAYER, LayerCapability, LayerManager, LayersOptions, Lighting, LightingOptions, LipMetrics, LiveSessionState, LoadingSpinnerManager, LocalStorageAnchorStore, LongSelectEvent, ManipulationAction, ManipulationEvent, ManipulationHandleOptions, ManipulationOptions, ManipulationPhase, MediaOrSimulatorMediaDeviceInfo, MediaPipeHandContext, MediaPipeHandLandmark, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelClass, ModelLoader, ModelLoaderLoadGLTFOptions, ModelLoaderLoadOptions, ModelLoaderLoadSplatOptions, ModelOptions, ModelSource, ModelViewer, ModelViewerOptions, ModelViewerOrigin, MouseController, NUM_HANDS, NormalizedDetectedObject, OCCLUDABLE_ITEMS_LAYER, ObjectDetectionOptions, ObjectDetector, ObjectGrabEvent, ObjectTouchEvent, ObjectTouchStartEvent, ObjectsOptions, OcclusionPass, OcclusionPassBackend, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, OrbitDirection, OrbitFrame, OrbitOptions, OrbitPath, Paint, PalmPose, Physics, PhysicsOptions, PlaneDetector, PlanesOptions, PlayModelAnimationOptions, PlaySoundOptions, PointerEvents, PoseEstimator, PoseJointName, PoseLandmark, PushPullOptions, QuatTuple, RAPIERCompat, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixProjectionMethod, RadixSortBits, RadixSplatManager, RadixSplatObject, RadixSplatObjectOptions, RapierCharacterController, RapierCollider, RapierColliderDesc, RapierEventQueue, RapierRigidBody, RapierRigidBodyDesc, RapierRotation, RapierShape, RapierVector, RapierWorld, RaycastMode, Registry, RendererBackend, ResizeManipulationEvent, ResizeOptions, ResizeSize, ResolvedSimulatorSceneManifest, ReticleMode, ReticleOptions, Reticles, RgbToDepthParams, RgbaImage, RotateManipulationEvent, RotateOptions, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SIMULATOR_PLANE_TRACKING_MODES, SOUND_PRESETS, ScaleManipulationEvent, ScaleOptions, SceneContextDetectionOptions, SceneContextDetectionResult, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventMap, ScriptsManagerEventType, SegmentCategory, SegmentationMask, SegmentationOptions, Segmenter, SelectEndEvent, SelectEvent, SelectionEndReason, SemanticBounds, SemanticMetadata, SemanticNode, SemanticScrollInfo, SemanticSource, SemanticTree, SemanticViewData, SerializerRenderer, SerializerRendererFactory, SerializerXRManager, SetOfMark, SetOfMarkContext, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, SetSimulatorPlaneTrackingModeEvent, Shader, ShaderUniforms, ShowSimulatorInstructionsEvent, Simulator, SimulatorAnchor, SimulatorCamera, SimulatorControlMode, SimulatorControllerState, SimulatorControls, SimulatorCustomInstruction, SimulatorDayNightLightingDefinition, SimulatorDepth, SimulatorDepthFrame, SimulatorDepthFrameListener, SimulatorDepthInitOptions, SimulatorDepthMaterial, SimulatorDetectedObjectInput, SimulatorEnvironment, SimulatorHandJointRotationArray, SimulatorHandPhysicsOptions, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorHandPoseJoints, SimulatorHandPoseRotationConstraintsDegrees, SimulatorHandPoseRotationRangeDegrees, SimulatorHandPoseRotations, SimulatorHands, SimulatorLocationDefinition, SimulatorLocations, SimulatorMediaDeviceInfo, SimulatorMesh, SimulatorMode, SimulatorObject, SimulatorObjectDefinition, SimulatorObjectDetectionSource, SimulatorObjectUpdate, SimulatorObjects, SimulatorOptions, SimulatorPhysicsMode, SimulatorPlane, SimulatorPlaneTrackingMode, SimulatorPlaneTrackingOptions, SimulatorPlaneType, SimulatorPointerLockController, SimulatorQuaternionTuple, SimulatorScene, SimulatorSceneManifest, SimulatorUser, SimulatorUserPath, SimulatorVector3Tuple, SkyboxAgent, SolidPaint, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognition, SpeechRecognitionErrorCode, SpeechRecognitionErrorEvent, SpeechRecognitionEvent, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StorablePose, StreamState, StrokeEventMap, StrokeRecognizer, StylizedFace, StylizedFaceOptions, SupportedRenderer, TensorFlowHandPoseEstimator, Tool, ToolCall, ToolOptions, ToolResult, ToolSchema, TrackedAnchor, TrackedAnchorLike, TransformScript, TranslateManipulationEvent, TranslateOptions, UIAppearance, UIButton, UIButtonOptions, UICard, UICardAnchorX, UICardAnchorY, UICardEdgeOptions, UICardOptions, UIColor, UIDropdown, UIDropdownOptions, UIElement, UIElementOptions, UIExitButton, UIExitButtonOptions, UIIcon, UIIconOptions, UIIconVariant, UIIconWeight, UIImage, UIImageOptions, UILineHeight, UIOverlay, UIOverlayOptions, UIPanel, UIPanelAppearance, UIPanelOptions, UIPosition, UIProgress, UIProgressOptions, UIResolvedSize, UIScrollView, UIScrollViewOptions, UISize, UISlider, UISliderOptions, UIStateStyle, UIStyle, UIText, UITextInput, UITextInputKeyModifiers, UITextInputOptions, UITextInputSelection, UITextInputSelectionDirection, UITextOptions, UITheme, UIThemeColors, UIThemePresetName, UIThemeStyleRole, UIThemeStyles, UIThemeUpdate, UIToggle, UIToggleOptions, UITransform, UIUnit, UIValidationBounds, UIValidationCode, UIValidationIssue, UIValidationReport, UIVector2, UP, User, VIEW_DEPTH_GAP, Vec2Tuple, Vec3Tuple, VideoFileStream, VideoFileStreamOptions, VideoFrameMetadata, VideoLayer, VideoLayerPath, VideoLayerPlacement, VideoLayerState, VideoStream, VideoStreamDetails, VideoStreamEventMap, VideoStreamGetSnapshotBase64Options, VideoStreamGetSnapshotBlobOptions, VideoStreamGetSnapshotImageDataOptions, VideoStreamGetSnapshotOptions, VideoStreamGetSnapshotTextureOptions, VideoStreamOptions, VisemeWeights, VisibilityTransition, VisibilityTransitionOptions, VisibleObjectsContext, VolumeCategory, WaitFrame, WeatherData, WebGLOrWebGPURenderer, WebGPURendererOptions, WebXRHandContext, WebXRHandPoseEstimator, WebXRJointRotations, WebXRSessionEventType, WebXRSessionManager, WebXRSessionManagerEventMap, World, WorldOptions, XBObjectOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai$1 as ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera$1 as camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth$1 as depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input$1 as input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene$1 as scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer$1 as timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user$1 as user, visualizeDepth, visualizeDepthMap, world$1 as world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
+  export { AI, AIModel, AIOptions, ActiveControllers, Agent, AgentLifecycleCallbacks, AnchorCapability, AnchorManager, AnchorRecord, AnchorRestoreResult, AnchorRestoreStatus, AnchorStorageLike, AnchorStore, AnchoredObjectFactory, AnchoredObjects, AnchorsOptions, AudioListener, AudioListenerOptions, AudioPlayer, AudioPlayerOptions, AutomationModeOptions, BACK, BackgroundKeyOptions, BackgroundMusic, BaseManipulationEvent, CameraParametersSnapshot, CameraSnapshot, CategoryVolumes, ColorStop, Constructor, Context, ContextOptions, Controller, ControllerEventMap, Core, CoreLifecycleState, CoreSound, DEFAULT_DEVICE_CAMERA_HEIGHT, DEFAULT_DEVICE_CAMERA_WIDTH, DEFAULT_EXIT_BUTTON_STYLE, DEFAULT_RGB_TO_DEPTH_PARAMS, DEVICE_CAMERA_PARAMETERS, DOWN, DeepPartial, DeepReadonly, Depth, DepthArray, DepthMesh, DepthMeshOptions, DepthOptions, DepthTextures, DetectedBodyPose, DetectedFace, DetectedMesh, DetectedObject, DetectedPlane, DeviceCameraOptions, DeviceCameraParameters, DigitName, DurationLike, FINGER_ORDER, FORWARD, FaceBlendshape, FaceCamera, FaceCameraMode, FaceCameraOptions, FaceLandmark, FaceLandmarkName, FaceRecognizer, FacesOptions, FingerName, FollowHead, FollowHeadOptions, FollowObject, FollowObjectMode, FollowObjectOptions, FormFactor, FramebufferScaleFactor, GEMINI_DEFAULT_FLASH_MODEL, GEMINI_DEFAULT_IMAGE_MODEL, GEMINI_DEFAULT_LIVE_MODEL, GamepadAction, GamepadBindings, GamepadController, GazeController, Gemini, GeminiImageGenerateOptions, GeminiInteractionConfig, GeminiOptions, GeminiQueryInput, GeminiTokenProvider, GenerateSkyboxTool, GestureConfiguration, GestureDetectionResult, GestureEvent, GestureEventDetail, GestureEventType, GestureHandedness, GestureRecognition, GestureRecognitionOptions, GestureRecognizer, GestureScoreMap, GetWeatherArgs, GetWeatherTool, GradientPaint, GradientType, HAND_BONE_IDX_CONNECTION_MAP, HAND_INDEX_TO_LABEL, HAND_JOINT_COUNT, HAND_JOINT_IDX_CONNECTION_MAP, HAND_JOINT_NAMES, HandContext, HandLabel, Handedness, Hands, HandsOptions, HeadGestureConfiguration, HeadGestureContext, HeadGestureDetectionResult, HeadGestureEvent, HeadGestureEventDetail, HeadGestureEventMap, HeadGestureRecognition, HeadGestureRecognitionOptions, HeadGestureRecognizer, HeadGestureScoreMap, HeadPoseSample, HeuristicGestureDetector, HeuristicGestureRecognizer, HeuristicHeadGestureDetector, HeuristicHeadGestureRecognizer, HeuristicHeadGestureRecognizerOptions, HitSurfaceOptions, HoverEvent, HumanRecognizer, HumansOptions, Injectable, InjectableConstructor, Input, InputOptions, Interaction, InteractionOptions, InteractionSource, InteractionSourceType, JointName, JointPositions, KeyEvent, Keycodes, KeysJson, LEFT, LEFT_VIEW_ONLY_LAYER, LayerCapability, LayerManager, LayersOptions, Lighting, LightingOptions, LipMetrics, LiveSessionState, LoadingSpinnerManager, LocalStorageAnchorStore, LongSelectEvent, ManipulationAction, ManipulationEvent, ManipulationHandleOptions, ManipulationOptions, ManipulationPhase, MediaOrSimulatorMediaDeviceInfo, MediaPipeHandContext, MediaPipeHandLandmark, MediaPipeHandPoseEstimator, MeshDetectionOptions, MeshDetector, MeshScript, ModelClass, ModelLoader, ModelLoaderLoadGLTFOptions, ModelLoaderLoadOptions, ModelLoaderLoadSplatOptions, ModelOptions, ModelSource, ModelViewer, ModelViewerOptions, ModelViewerOrigin, MouseController, NUM_HANDS, NormalizedDetectedObject, OCCLUDABLE_ITEMS_LAYER, ObjectDetectionOptions, ObjectDetector, ObjectGrabEvent, ObjectTouchEvent, ObjectTouchStartEvent, ObjectsOptions, OcclusionPass, OcclusionPassBackend, OcclusionUtils, OpenAI, OpenAIOptions, Options, Orbit, OrbitDirection, OrbitFrame, OrbitOptions, OrbitPath, Paint, PalmPose, Physics, PhysicsOptions, PlaceInFront, PlaceInFrontOptions, PlaneDetector, PlanesOptions, PlayModelAnimationOptions, PlaySoundOptions, PointerEvents, PoseEstimator, PoseJointName, PoseLandmark, PushPullOptions, QuatTuple, RAPIERCompat, RENDERER_BACKENDS, RIGHT, RIGHT_VIEW_ONLY_LAYER, RadixProjectionMethod, RadixSortBits, RadixSplatManager, RadixSplatObject, RadixSplatObjectOptions, RapierCharacterController, RapierCollider, RapierColliderDesc, RapierEventQueue, RapierRigidBody, RapierRigidBodyDesc, RapierRotation, RapierShape, RapierVector, RapierWorld, RaycastMode, Registry, RendererBackend, ResizeManipulationEvent, ResizeOptions, ResizeSize, ResolvedSimulatorSceneManifest, ReticleMode, ReticleOptions, Reticles, RgbToDepthParams, RgbaImage, RotateManipulationEvent, RotateOptions, SIMULATOR_HAND_COMMON_BIOMECHANICAL_CONSTRAINTS_DEGREES, SIMULATOR_HAND_POSE_NAMES, SIMULATOR_HAND_POSE_ROTATIONS, SIMULATOR_PLANE_TRACKING_MODES, SOUND_PRESETS, ScaleManipulationEvent, ScaleOptions, SceneContextDetectionOptions, SceneContextDetectionResult, SceneDetector, SceneOptions, SceneSetOfMarkOptions, SceneVisibilityOptions, ScreenshotSynthesizer, Script, ScriptMixin, ScriptsManager, ScriptsManagerEventMap, ScriptsManagerEventType, SegmentCategory, SegmentationMask, SegmentationOptions, Segmenter, SelectEndEvent, SelectEvent, SelectionEndReason, SemanticBounds, SemanticMetadata, SemanticNode, SemanticScrollInfo, SemanticSource, SemanticTree, SemanticViewData, SerializerRenderer, SerializerRendererFactory, SerializerXRManager, SetOfMark, SetOfMarkContext, SetSimulatorDayNightEvent, SetSimulatorEnvironmentEvent, SetSimulatorHandPhysicsEvent, SetSimulatorModeEvent, SetSimulatorPlaneTrackingModeEvent, SetSimulatorTimeOfDayEvent, SetSimulatorTouchJoystickEvent, SetSimulatorTwoFingerWalkEvent, Shader, ShaderUniforms, ShowSimulatorInstructionsEvent, Simulator, SimulatorAnchor, SimulatorCamera, SimulatorCameraPoseDefinition, SimulatorControlMode, SimulatorControllerState, SimulatorControls, SimulatorCustomInstruction, SimulatorDayNightLightingDefinition, SimulatorDepth, SimulatorDepthFrame, SimulatorDepthFrameListener, SimulatorDepthInitOptions, SimulatorDepthMaterial, SimulatorDetectedObjectInput, SimulatorEnvironment, SimulatorHandJointRotationArray, SimulatorHandPhysicsOptions, SimulatorHandPose, SimulatorHandPoseChangeRequestEvent, SimulatorHandPoseJoints, SimulatorHandPoseRotationConstraintsDegrees, SimulatorHandPoseRotationRangeDegrees, SimulatorHandPoseRotations, SimulatorHands, SimulatorLocationDefinition, SimulatorLocations, SimulatorMediaDeviceInfo, SimulatorMesh, SimulatorMode, SimulatorObject, SimulatorObjectDefinition, SimulatorObjectDetectionSource, SimulatorObjectUpdate, SimulatorObjects, SimulatorOptions, SimulatorPhysicsMode, SimulatorPlane, SimulatorPlaneTrackingMode, SimulatorPlaneTrackingOptions, SimulatorPlaneType, SimulatorPointerLockController, SimulatorQuaternionTuple, SimulatorScene, SimulatorSceneManifest, SimulatorSetEnvironmentOptions, SimulatorUser, SimulatorUserAction, SimulatorUserPath, SimulatorVector3Tuple, SkyboxAgent, SolidPaint, SoundOptions, SoundSynthesizer, SparkRendererHolder, SpatialAudio, SpeechRecognition, SpeechRecognitionErrorCode, SpeechRecognitionErrorEvent, SpeechRecognitionEvent, SpeechRecognizer, SpeechRecognizerOptions, SpeechSynthesizer, SpeechSynthesizerOptions, SplatsOptions, StorablePose, StreamState, StrokeEventMap, StrokeRecognizer, StylizedFace, StylizedFaceOptions, SupportedRenderer, TensorFlowHandPoseEstimator, Tool, ToolCall, ToolOptions, ToolResult, ToolSchema, TrackedAnchor, TrackedAnchorLike, TransformScript, TranslateManipulationEvent, TranslateOptions, UIAppearance, UIButton, UIButtonOptions, UICard, UICardAnchorX, UICardAnchorY, UICardEdgeOptions, UICardOptions, UIColor, UIDropdown, UIDropdownOptions, UIElement, UIElementOptions, UIExitButton, UIExitButtonOptions, UIIcon, UIIconOptions, UIIconVariant, UIIconWeight, UIImage, UIImageOptions, UILineHeight, UIOverlay, UIOverlayOptions, UIPanel, UIPanelAppearance, UIPanelOptions, UIPosition, UIProgress, UIProgressOptions, UIResolvedSize, UIScrollView, UIScrollViewOptions, UISize, UISlider, UISliderOptions, UIStateStyle, UIStyle, UIText, UITextInput, UITextInputKeyModifiers, UITextInputOptions, UITextInputSelection, UITextInputSelectionDirection, UITextOptions, UITheme, UIThemeColors, UIThemePresetName, UIThemeStyleRole, UIThemeStyles, UIThemeUpdate, UIToggle, UIToggleOptions, UITransform, UIUnit, UIValidationBounds, UIValidationCode, UIValidationIssue, UIValidationReport, UIVector2, UP, User, VIEW_DEPTH_GAP, Vec2Tuple, Vec3Tuple, VideoFileStream, VideoFileStreamOptions, VideoFrameMetadata, VideoLayer, VideoLayerPath, VideoLayerPlacement, VideoLayerState, VideoStream, VideoStreamDetails, VideoStreamEventMap, VideoStreamGetSnapshotBase64Options, VideoStreamGetSnapshotBlobOptions, VideoStreamGetSnapshotImageDataOptions, VideoStreamGetSnapshotOptions, VideoStreamGetSnapshotTextureOptions, VideoStreamOptions, VisemeWeights, VisibilityTransition, VisibilityTransitionOptions, VisibleObjectsContext, VolumeCategory, WaitFrame, WeatherData, WebGLOrWebGPURenderer, WebGPURendererOptions, WebXRHandContext, WebXRHandPoseEstimator, WebXRJointRotations, WebXRSessionEventType, WebXRSessionManager, WebXRSessionManagerEventMap, World, WorldOptions, XBObjectOptions, XRButton, XRDeviceCamera, XREffects, XRPass, XRReferenceSpaceCache, XRTransitionOptions, XR_BLOCKS_ASSETS_PATH, ZERO_VECTOR3, ZERO_VISEME, _getBvhImportStatus, add, ai$1 as ai, anchorCapability, applyBVH, applySimulatorHandPoseRotationConstraints, aspectRatioOf, assertDeviceCameraTarget, assertWebGLRenderer, average, buildDisplacementMap, callInitWithDependencyInjection, camera$1 as camera, clamp, clamp01, clampRotationToAngle, computeBillboardScale, context, core, cropImage, defaultAnchorStorageKey, depth$1 as depth, detectDeviceCameraTarget, disposeBVH, disposeMaterial, disposeMeshResources, disposeObjectChildren, disposeObjectTree, disposeRenderableResources, enableAcceleratedRaycast, ensureSceneSparkRenderer, estimateBackgroundColor, estimateHandScale, extractYaw, getAdjacentFingerSpreads, getBoneVectors, getCameraParametersSnapshot, getColorHex, getDeltaTime, getDeviceCameraClipFromView, getDeviceCameraWorldFromClip, getDeviceCameraWorldFromView, getElapsedTime, getFingerBendAngles, getFingerCurl, getFingerDirection, getFingerJoint, getFingerPalmAlignment, getFingerSpread, getFingerStraightness, getFingertipDistance, getFingertipPalmDistance, getObjectTargetPoint, getPalmNormal, getPalmPose, getPalmRight, getPalmUp, getPalmWidth, getRelativeBoneAngles, getThumbBendAngles, getThumbCurl, getThumbDirection, getThumbOpposition, getThumbStraightness, getThumbVerticalDirection, getUIPresentationObject, getUrlParamBool, getUrlParamFloat, getUrlParamInt, getUrlParameter, getVec4ByColorString, getXrCameraLeft, getXrCameraRight, init, initScript, input$1 as input, intrinsicsToProjectionMatrix, isBVHReady, isDeviceCameraPoseAvailable, isLayerCapable, isSerializerRenderer, isWebGPURenderer, keyOutBackground, layerCapability, lerp, loadStereoImageAsTextures, loadingSpinnerManager, lookAtRotation, objectIsDescendantOf, parseBase64DataURL, parseSimulatorHandPoseRotations, placeObjectAtIntersectionFacingTarget, poseInFrontOfCamera, print, quaternionFacingCamera, resolveDeviceCameraTarget, resolveSerializerRenderer, resolveSimulatorHandPoseRotations, resolveSimulatorRotationsFromKeypoints, scene$1 as scene, showOnlyInLeftEye, showOnlyInRightEye, sound, timer$1 as timer, transformRgbUvToWorld, traverseUtil, ui, urlParams, user$1 as user, visualizeDepth, visualizeDepthMap, world$1 as world, xrDepthMeshOptions, xrDepthMeshPhysicsOptions, xrDepthMeshVisualizationOptions, xrDeviceCameraEnvironmentContinuousOptions, xrDeviceCameraEnvironmentOptions, xrDeviceCameraUserContinuousOptions, xrDeviceCameraUserOptions };
 }
 //#endregion
 //#region src/entry.d.ts
@@ -12687,5 +12918,5 @@ declare global {
   }
 }
 //#endregion
-export { BackgroundMusic, type ColorStop, type Controller, type ControllerEventMap, type DurationLike, type FaceCameraMode, type GradientPaint, type GradientType, type HeuristicHeadGestureRecognizerOptions, type HitSurfaceOptions, type InteractionSource, type InteractionSourceType, type ModelSource, type ModelViewerOptions, type ModelViewerOrigin, type Paint, type PlayModelAnimationOptions, type PointerEvents, type RAPIERCompat, type RadixProjectionMethod, type RadixSortBits, type RadixSplatObjectOptions, type RapierCharacterController, type RapierCollider, type RapierColliderDesc, type RapierEventQueue, type RapierRigidBody, type RapierRigidBodyDesc, type RapierRotation, type RapierShape, type RapierVector, type RapierWorld, type ResolvedSimulatorSceneManifest, type ReticleMode, type SerializerRenderer, type SerializerRendererFactory, type SerializerXRManager, type Simulator, type SimulatorCamera, type SimulatorControlMode, type SimulatorControllerState, type SimulatorControls, type SimulatorDayNightLightingDefinition, type SimulatorDepth, type SimulatorDepthFrame, type SimulatorDepthFrameListener, type SimulatorDepthInitOptions, type SimulatorDepthMaterial, type SimulatorHands, type SimulatorLocationDefinition, type SimulatorLocations, type SimulatorMediaDeviceInfo, type SimulatorObject, type SimulatorObjectDefinition, type SimulatorObjectUpdate, type SimulatorObjects, type SimulatorPhysicsMode, type SimulatorPointerLockController, type SimulatorQuaternionTuple, type SimulatorScene, type SimulatorSceneManifest, type SimulatorUser, type SimulatorUserPath, type SimulatorVector3Tuple, type SolidPaint, type SpeechRecognition, type SpeechRecognitionErrorCode, type SpeechRecognitionErrorEvent, type SpeechRecognitionEvent, type SupportedRenderer, type UIAppearance, type UIButtonOptions, type UICardAnchorX, type UICardAnchorY, type UICardEdgeOptions, type UICardOptions, type UIColor, type UIDropdownOptions, type UIElementOptions, type UIExitButtonOptions, type UIIconOptions, type UIIconVariant, type UIIconWeight, type UIImageOptions, type UILineHeight, type UIOverlayOptions, type UIPanelAppearance, type UIPanelOptions, type UIPosition, type UIProgressOptions, type UIResolvedSize, type UIScrollViewOptions, type UISize, type UISliderOptions, type UIStateStyle, type UIStyle, type UITextInputKeyModifiers, type UITextInputOptions, type UITextInputSelection, type UITextInputSelectionDirection, type UITextOptions, type UITheme, type UIThemeColors, type UIThemePresetName, type UIThemeStyleRole, type UIThemeStyles, type UIThemeUpdate, type UIToggleOptions, type UITransform, type UIUnit, type UIValidationBounds, type UIValidationCode, type UIValidationIssue, type UIValidationReport, type UIVector2, type WebGLOrWebGPURenderer, type XBObjectOptions, ai$1 as ai, camera$1 as camera, depth$1 as depth, input$1 as input, scene$1 as scene, timer$1 as timer, user$1 as user, world$1 as world };
+export { BackgroundMusic, type ColorStop, type Controller, type ControllerEventMap, type DurationLike, type FaceCameraMode, type GradientPaint, type GradientType, type HeuristicHeadGestureRecognizerOptions, type HitSurfaceOptions, type InteractionSource, type InteractionSourceType, type ModelSource, type ModelViewerOptions, type ModelViewerOrigin, type Paint, type PlayModelAnimationOptions, type PointerEvents, type RAPIERCompat, type RadixProjectionMethod, type RadixSortBits, type RadixSplatObjectOptions, type RapierCharacterController, type RapierCollider, type RapierColliderDesc, type RapierEventQueue, type RapierRigidBody, type RapierRigidBodyDesc, type RapierRotation, type RapierShape, type RapierVector, type RapierWorld, type ResolvedSimulatorSceneManifest, type ReticleMode, type SerializerRenderer, type SerializerRendererFactory, type SerializerXRManager, type Simulator, type SimulatorCamera, type SimulatorCameraPoseDefinition, type SimulatorControlMode, type SimulatorControllerState, type SimulatorControls, type SimulatorDayNightLightingDefinition, type SimulatorDepth, type SimulatorDepthFrame, type SimulatorDepthFrameListener, type SimulatorDepthInitOptions, type SimulatorDepthMaterial, type SimulatorHands, type SimulatorLocationDefinition, type SimulatorLocations, type SimulatorMediaDeviceInfo, type SimulatorObject, type SimulatorObjectDefinition, type SimulatorObjectUpdate, type SimulatorObjects, type SimulatorPhysicsMode, type SimulatorPointerLockController, type SimulatorQuaternionTuple, type SimulatorScene, type SimulatorSceneManifest, type SimulatorSetEnvironmentOptions, type SimulatorUser, type SimulatorUserPath, type SimulatorVector3Tuple, type SolidPaint, type SpeechRecognition, type SpeechRecognitionErrorCode, type SpeechRecognitionErrorEvent, type SpeechRecognitionEvent, type SupportedRenderer, type UIAppearance, type UIButtonOptions, type UICardAnchorX, type UICardAnchorY, type UICardEdgeOptions, type UICardOptions, type UIColor, type UIDropdownOptions, type UIElementOptions, type UIExitButtonOptions, type UIIconOptions, type UIIconVariant, type UIIconWeight, type UIImageOptions, type UILineHeight, type UIOverlayOptions, type UIPanelAppearance, type UIPanelOptions, type UIPosition, type UIProgressOptions, type UIResolvedSize, type UIScrollViewOptions, type UISize, type UISliderOptions, type UIStateStyle, type UIStyle, type UITextInputKeyModifiers, type UITextInputOptions, type UITextInputSelection, type UITextInputSelectionDirection, type UITextOptions, type UITheme, type UIThemeColors, type UIThemePresetName, type UIThemeStyleRole, type UIThemeStyles, type UIThemeUpdate, type UIToggleOptions, type UITransform, type UIUnit, type UIValidationBounds, type UIValidationCode, type UIValidationIssue, type UIValidationReport, type UIVector2, type WebGLOrWebGPURenderer, type XBObjectOptions, ai$1 as ai, camera$1 as camera, depth$1 as depth, input$1 as input, scene$1 as scene, timer$1 as timer, user$1 as user, world$1 as world };
 //# sourceMappingURL=xrblocks.d.ts.map

@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.25.0
-* @commitid 1b29031
-* @builddate 2026-11-29T20:44:22.326Z
+* @version v0.26.0
+* @commitid 30281f1
+* @builddate 2026-12-18T18:20:18.477Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -74,12 +74,18 @@ function deepMerge(obj1, obj2) {
 		const val1 = merged[key];
 		const val2 = obj2[key];
 		if (val1 && typeof val1 === "object" && val2 && typeof val2 === "object") deepMerge(val1, val2);
-		else if (val2 && typeof val2 === "object") {
+		else if (isPlainObjectOrArray(val2)) {
 			const clone = Array.isArray(val2) ? [] : {};
 			deepMerge(clone, val2);
 			merged[key] = clone;
 		} else merged[key] = val2;
 	}
+}
+function isPlainObjectOrArray(value) {
+	if (Array.isArray(value)) return true;
+	if (!value || typeof value !== "object") return false;
+	const prototype = Object.getPrototypeOf(value);
+	return prototype === Object.prototype || prototype === null;
 }
 //#endregion
 //#region src/input/components/HandJointNames.ts
@@ -293,6 +299,340 @@ var Hands = class {
 	}
 };
 //#endregion
+//#region src/simulator/DefaultManifests.ts
+const SIMULATOR_SCENES_PATH = `${XR_BLOCKS_ASSETS_PATH}simulator/scenes/`;
+const DEFAULT_MANIFESTS = [
+	{
+		name: "Living Room",
+		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom.glb`,
+		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom_planes.json`,
+		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom_navmesh.glb`,
+		position: [
+			-1.6,
+			0,
+			0
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		locations: {
+			start: {
+				description: "Open starting position on the navmesh.",
+				position: [
+					-.51,
+					1.5,
+					-.79
+				]
+			},
+			"wall-view": {
+				description: "Viewpoint with both named wall points visible.",
+				position: [
+					.5,
+					1.5,
+					.85
+				]
+			},
+			"wall-primary": {
+				description: "Primary wall interaction point.",
+				position: [
+					-.25,
+					1.17,
+					3.37
+				]
+			},
+			"wall-secondary": {
+				description: "Secondary wall interaction point.",
+				position: [
+					-2.2,
+					1.21,
+					1.43
+				]
+			},
+			"table-view": {
+				description: "Viewpoint within reach of both named table points.",
+				position: [
+					-.76,
+					1.5,
+					-.76
+				]
+			},
+			"table-primary": {
+				description: "Primary table interaction point.",
+				position: [
+					-.16,
+					.49,
+					-.93
+				]
+			},
+			"table-secondary": {
+				description: "Secondary table interaction point.",
+				position: [
+					.42,
+					.49,
+					-1.11
+				]
+			},
+			"floor-primary": {
+				description: "Primary coordinate in a clear floor area.",
+				position: [
+					-1.38,
+					1.5,
+					-2.98
+				]
+			},
+			"floor-secondary": {
+				description: "Secondary coordinate in a clear floor area.",
+				position: [
+					.88,
+					1.5,
+					-2.33
+				]
+			},
+			"floor-near-obstacle": {
+				description: "Floor coordinate near a fixed obstacle.",
+				position: [
+					-1.86,
+					0,
+					-1.03
+				]
+			},
+			"occlusion-target": {
+				description: "Target hidden from the blocked view and visible from the clear view.",
+				position: [
+					.17,
+					1.5,
+					-3.79
+				]
+			},
+			"occlusion-view-blocked": {
+				description: "Viewpoint where the occlusion target is blocked.",
+				position: [
+					.32,
+					1.5,
+					-2.06
+				]
+			},
+			"occlusion-view-clear": {
+				description: "Viewpoint where the occlusion target is visible.",
+				position: [
+					-2.01,
+					1.5,
+					-3.79
+				]
+			}
+		},
+		objects: []
+	},
+	{
+		name: "Office",
+		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office.glb`,
+		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office_planes.json`,
+		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office_navmesh.glb`,
+		position: [
+			3,
+			0,
+			-2
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		locations: {
+			start: {
+				description: "Open starting position on the navmesh.",
+				position: [
+					-.51,
+					1.5,
+					-.79
+				]
+			},
+			"wall-view": {
+				description: "Viewpoint with both named wall points visible.",
+				position: [
+					1.23,
+					1.67,
+					-.53
+				]
+			},
+			"wall-primary": {
+				description: "Primary wall interaction point.",
+				position: [
+					-1.25,
+					1.38,
+					-1.13
+				]
+			},
+			"wall-secondary": {
+				description: "Secondary wall interaction point.",
+				position: [
+					.61,
+					1.33,
+					-3.23
+				]
+			},
+			"table-view": {
+				description: "Viewpoint within reach of both named table points.",
+				position: [
+					.35,
+					1.67,
+					-2.19
+				]
+			},
+			"table-primary": {
+				description: "Primary table interaction point.",
+				position: [
+					.46,
+					.75,
+					-2.7
+				]
+			},
+			"table-secondary": {
+				description: "Secondary table interaction point.",
+				position: [
+					1.44,
+					.75,
+					-2.63
+				]
+			},
+			"floor-primary": {
+				description: "Primary coordinate in a clear floor area.",
+				position: [
+					-.88,
+					1.67,
+					-1.57
+				]
+			},
+			"floor-secondary": {
+				description: "Secondary coordinate in a clear floor area.",
+				position: [
+					-.18,
+					1.67,
+					.48
+				]
+			},
+			"floor-near-obstacle": {
+				description: "Floor coordinate near a fixed obstacle.",
+				position: [
+					1.7,
+					1.67,
+					.3
+				]
+			},
+			"occlusion-target": {
+				description: "Target hidden from the blocked view and visible from the clear view.",
+				position: [
+					-.83,
+					.05,
+					-2.87
+				]
+			},
+			"occlusion-view-blocked": {
+				description: "Viewpoint where the occlusion target is blocked.",
+				position: [
+					1.75,
+					1.67,
+					-1.72
+				]
+			},
+			"occlusion-view-clear": {
+				description: "Viewpoint where the occlusion target is visible.",
+				position: [
+					-1,
+					.01,
+					-1.12
+				]
+			}
+		},
+		objects: []
+	},
+	{
+		name: "Daytime Loft",
+		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5.glb`,
+		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_planes.json`,
+		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_navmesh.glb`,
+		lighting: {
+			kind: "dayNight",
+			nightScenePath: `${SIMULATOR_SCENES_PATH}XREmulatorscene_Dark.glb`,
+			pairing: "bake-crossfade-v1"
+		},
+		position: [
+			-1.6,
+			0,
+			0
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		objects: []
+	},
+	{
+		name: "Evening Loft",
+		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorscene_Dark.glb`,
+		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_planes.json`,
+		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_navmesh.glb`,
+		position: [
+			-1.6,
+			0,
+			0
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		objects: []
+	},
+	{
+		name: "Kitchen",
+		scenePath: `${SIMULATOR_SCENES_PATH}kitchen.glb`,
+		position: [
+			.3,
+			0,
+			-1.75
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		objects: []
+	},
+	{
+		name: "Museum",
+		scenePath: `${SIMULATOR_SCENES_PATH}museum.glb`,
+		position: [
+			0,
+			0,
+			-6
+		],
+		initialCameraPose: { position: [
+			0,
+			1.2,
+			0
+		] },
+		objects: []
+	}
+];
+function toDataUrl(manifest) {
+	return `data:application/json,${encodeURIComponent(JSON.stringify(manifest))}`;
+}
+const EMPTY_SIMULATOR_ENVIRONMENT = {
+	name: "Virtual Environment",
+	manifestPath: toDataUrl({
+		name: "Virtual Environment",
+		objects: []
+	})
+};
+const DEFAULT_ENVIRONMENTS = DEFAULT_MANIFESTS.map((manifest) => ({
+	name: manifest.name,
+	manifestPath: toDataUrl(manifest)
+}));
+//#endregion
 //#region src/utils/Keycodes.ts
 /**
 * A frozen object containing standardized string values for `event.code`.
@@ -356,282 +696,25 @@ let Keycodes = /* @__PURE__ */ function(Keycodes) {
 	return Keycodes;
 }({});
 //#endregion
-//#region src/simulator/DefaultManifests.ts
-const SIMULATOR_SCENES_PATH = `${XR_BLOCKS_ASSETS_PATH}simulator/scenes/`;
-const DEFAULT_MANIFESTS = [
-	{
-		name: "Living Room",
-		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom.glb`,
-		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom_planes.json`,
-		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_livingRoom_navmesh.glb`,
-		position: [
-			-1.6,
-			.3,
-			0
-		],
-		locations: {
-			start: {
-				description: "Open starting position on the navmesh.",
-				position: [
-					-.51,
-					1.8,
-					-.79
-				]
-			},
-			"wall-view": {
-				description: "Viewpoint with both named wall points visible.",
-				position: [
-					.5,
-					1.8,
-					.85
-				]
-			},
-			"wall-primary": {
-				description: "Primary wall interaction point.",
-				position: [
-					-.25,
-					1.47,
-					3.37
-				]
-			},
-			"wall-secondary": {
-				description: "Secondary wall interaction point.",
-				position: [
-					-2.2,
-					1.51,
-					1.43
-				]
-			},
-			"table-view": {
-				description: "Viewpoint within reach of both named table points.",
-				position: [
-					-.76,
-					1.8,
-					-.76
-				]
-			},
-			"table-primary": {
-				description: "Primary table interaction point.",
-				position: [
-					-.16,
-					.79,
-					-.93
-				]
-			},
-			"table-secondary": {
-				description: "Secondary table interaction point.",
-				position: [
-					.42,
-					.79,
-					-1.11
-				]
-			},
-			"floor-primary": {
-				description: "Primary coordinate in a clear floor area.",
-				position: [
-					-1.38,
-					1.8,
-					-2.98
-				]
-			},
-			"floor-secondary": {
-				description: "Secondary coordinate in a clear floor area.",
-				position: [
-					.88,
-					1.8,
-					-2.33
-				]
-			},
-			"floor-near-obstacle": {
-				description: "Floor coordinate near a fixed obstacle.",
-				position: [
-					-1.86,
-					.3,
-					-1.03
-				]
-			},
-			"occlusion-target": {
-				description: "Target hidden from the blocked view and visible from the clear view.",
-				position: [
-					.17,
-					1.8,
-					-3.79
-				]
-			},
-			"occlusion-view-blocked": {
-				description: "Viewpoint where the occlusion target is blocked.",
-				position: [
-					.32,
-					1.8,
-					-2.06
-				]
-			},
-			"occlusion-view-clear": {
-				description: "Viewpoint where the occlusion target is visible.",
-				position: [
-					-2.01,
-					1.8,
-					-3.79
-				]
-			}
-		},
-		objects: []
-	},
-	{
-		name: "Office",
-		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office.glb`,
-		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office_planes.json`,
-		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_office_navmesh.glb`,
-		position: [
-			3,
-			.3,
-			-2
-		],
-		locations: {
-			start: {
-				description: "Open starting position on the navmesh.",
-				position: [
-					-.51,
-					1.8,
-					-.79
-				]
-			},
-			"wall-view": {
-				description: "Viewpoint with both named wall points visible.",
-				position: [
-					1.23,
-					1.97,
-					-.53
-				]
-			},
-			"wall-primary": {
-				description: "Primary wall interaction point.",
-				position: [
-					-1.25,
-					1.68,
-					-1.13
-				]
-			},
-			"wall-secondary": {
-				description: "Secondary wall interaction point.",
-				position: [
-					.61,
-					1.63,
-					-3.23
-				]
-			},
-			"table-view": {
-				description: "Viewpoint within reach of both named table points.",
-				position: [
-					.35,
-					1.97,
-					-2.19
-				]
-			},
-			"table-primary": {
-				description: "Primary table interaction point.",
-				position: [
-					.46,
-					1.05,
-					-2.7
-				]
-			},
-			"table-secondary": {
-				description: "Secondary table interaction point.",
-				position: [
-					1.44,
-					1.05,
-					-2.63
-				]
-			},
-			"floor-primary": {
-				description: "Primary coordinate in a clear floor area.",
-				position: [
-					-.88,
-					1.97,
-					-1.57
-				]
-			},
-			"floor-secondary": {
-				description: "Secondary coordinate in a clear floor area.",
-				position: [
-					-.18,
-					1.97,
-					.48
-				]
-			},
-			"floor-near-obstacle": {
-				description: "Floor coordinate near a fixed obstacle.",
-				position: [
-					1.7,
-					1.97,
-					.3
-				]
-			},
-			"occlusion-target": {
-				description: "Target hidden from the blocked view and visible from the clear view.",
-				position: [
-					-.83,
-					.35,
-					-2.87
-				]
-			},
-			"occlusion-view-blocked": {
-				description: "Viewpoint where the occlusion target is blocked.",
-				position: [
-					1.75,
-					1.97,
-					-1.72
-				]
-			},
-			"occlusion-view-clear": {
-				description: "Viewpoint where the occlusion target is visible.",
-				position: [
-					-1,
-					.31,
-					-1.12
-				]
-			}
-		},
-		objects: []
-	},
-	{
-		name: "Daytime Loft",
-		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5.glb`,
-		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_planes.json`,
-		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_navmesh.glb`,
-		lighting: {
-			kind: "dayNight",
-			nightScenePath: `${SIMULATOR_SCENES_PATH}XREmulatorscene_Dark.glb`,
-			pairing: "bake-crossfade-v1"
-		},
-		position: [
-			-1.6,
-			.3,
-			0
-		],
-		objects: []
-	},
-	{
-		name: "Evening Loft",
-		scenePath: `${SIMULATOR_SCENES_PATH}XREmulatorscene_Dark.glb`,
-		scenePlanesPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_planes.json`,
-		navMeshPath: `${SIMULATOR_SCENES_PATH}XREmulatorsceneV5_navmesh.glb`,
-		position: [
-			-1.6,
-			.3,
-			0
-		],
-		objects: []
-	}
-];
-function toDataUrl(manifest) {
-	return `data:application/json,${encodeURIComponent(JSON.stringify(manifest))}`;
+//#region src/simulator/internal/SimulatorOptionsState.ts
+const optionStates = /* @__PURE__ */ new WeakMap();
+function registerSimulatorOptionsState(options, state) {
+	optionStates.set(options, state);
 }
-const DEFAULT_ENVIRONMENTS = DEFAULT_MANIFESTS.map((manifest) => ({
-	name: manifest.name,
-	manifestPath: toDataUrl(manifest)
-}));
+function copySimulatorOptionsOverrides(target, source) {
+	const targetState = optionStates.get(target);
+	const sourceState = optionStates.get(source);
+	if (!targetState || !sourceState) return;
+	targetState.overrides.initialCameraPosition = sourceState.overrides.initialCameraPosition;
+	targetState.overrides.navMeshEyeHeight = sourceState.overrides.navMeshEyeHeight;
+	if (!sourceState.overrides.navMeshEyeHeight) targetState.clearNavMeshEyeHeightOverride();
+}
+function hasInitialCameraPositionOverride(options) {
+	return optionStates.get(options)?.overrides.initialCameraPosition ?? false;
+}
+function hasNavMeshEyeHeightOverride(options) {
+	return optionStates.get(options)?.overrides.navMeshEyeHeight ?? false;
+}
 //#endregion
 //#region src/simulator/SimulatorOptions.ts
 let SimulatorMode = /* @__PURE__ */ function(SimulatorMode) {
@@ -654,13 +737,8 @@ const SIMULATOR_PLANE_TRACKING_MODES = [
 	"hardcoded",
 	"realistic"
 ];
-var SimulatorOptions = class {
+var SimulatorOptions = class SimulatorOptions {
 	constructor(options) {
-		this.initialCameraPosition = {
-			x: 0,
-			y: 1.5,
-			z: 0
-		};
 		this.environments = DEFAULT_ENVIRONMENTS.map((environment) => ({ ...environment }));
 		this.activeEnvironmentIndex = 0;
 		this.defaultMode = "User";
@@ -687,16 +765,16 @@ var SimulatorOptions = class {
 			enabled: true,
 			element: "xrblocks-simulator-hand-pose-panel"
 		};
+		this.touchJoystick = {
+			enabled: true,
+			element: "xrblocks-simulator-touch-joystick"
+		};
+		this.twoFingerWalk = { enabled: true };
 		this.geminiLivePanel = {
 			enabled: false,
 			element: "xrblocks-simulator-geminilive"
 		};
 		this.stereo = { enabled: false };
-		this.navMesh = {
-			enabled: false,
-			showDebugVisualizations: false,
-			eyeHeight: 1.5
-		};
 		this.physics = { enabled: true };
 		this.deviceCamera = { enabled: true };
 		this.renderToRenderTexture = true;
@@ -735,7 +813,104 @@ var SimulatorOptions = class {
 			maxDepthMeters: 6,
 			maxTrackedPlanes: 48
 		};
+		const overrides = {
+			initialCameraPosition: false,
+			navMeshEyeHeight: false
+		};
+		const cameraPosition = {
+			x: 0,
+			y: 1.5,
+			z: 0
+		};
+		const trackedCameraPosition = {
+			get x() {
+				return cameraPosition.x;
+			},
+			set x(value) {
+				cameraPosition.x = value;
+				overrides.initialCameraPosition = true;
+			},
+			get y() {
+				return cameraPosition.y;
+			},
+			set y(value) {
+				cameraPosition.y = value;
+				overrides.initialCameraPosition = true;
+			},
+			get z() {
+				return cameraPosition.z;
+			},
+			set z(value) {
+				cameraPosition.z = value;
+				overrides.initialCameraPosition = true;
+			}
+		};
+		Object.defineProperty(this, "initialCameraPosition", {
+			enumerable: true,
+			configurable: true,
+			get: () => trackedCameraPosition,
+			set: (value) => {
+				cameraPosition.x = value.x;
+				cameraPosition.y = value.y;
+				cameraPosition.z = value.z;
+				overrides.initialCameraPosition = true;
+			}
+		});
+		const navMeshState = {
+			enabled: false,
+			showDebugVisualizations: false,
+			eyeHeightOverride: void 0
+		};
+		registerSimulatorOptionsState(this, {
+			overrides,
+			clearNavMeshEyeHeightOverride: () => {
+				navMeshState.eyeHeightOverride = void 0;
+			}
+		});
+		const trackedNavMesh = {
+			get enabled() {
+				return navMeshState.enabled;
+			},
+			set enabled(value) {
+				navMeshState.enabled = value;
+			},
+			get showDebugVisualizations() {
+				return navMeshState.showDebugVisualizations;
+			},
+			set showDebugVisualizations(value) {
+				navMeshState.showDebugVisualizations = value;
+			},
+			get eyeHeight() {
+				return navMeshState.eyeHeightOverride ?? cameraPosition.y;
+			},
+			set eyeHeight(value) {
+				if (value !== void 0) {
+					navMeshState.eyeHeightOverride = value;
+					overrides.navMeshEyeHeight = true;
+				} else {
+					navMeshState.eyeHeightOverride = void 0;
+					overrides.navMeshEyeHeight = false;
+				}
+			}
+		};
+		Object.defineProperty(this, "navMesh", {
+			enumerable: true,
+			configurable: true,
+			get: () => trackedNavMesh,
+			set: (value) => {
+				navMeshState.enabled = value.enabled ?? false;
+				navMeshState.showDebugVisualizations = value.showDebugVisualizations ?? false;
+				if (value.eyeHeight !== void 0) {
+					navMeshState.eyeHeightOverride = value.eyeHeight;
+					overrides.navMeshEyeHeight = true;
+				} else {
+					navMeshState.eyeHeightOverride = void 0;
+					overrides.navMeshEyeHeight = false;
+				}
+			}
+		});
 		deepMerge(this, options);
+		if (options instanceof SimulatorOptions) copySimulatorOptionsOverrides(this, options);
 	}
 };
 //#endregion
@@ -764,6 +939,32 @@ var SimulatorHandPoseChangeRequestEvent = class SimulatorHandPoseChangeRequestEv
 			composed: true
 		});
 		this.pose = pose;
+	}
+};
+//#endregion
+//#region src/simulator/events/SimulatorLightingEvents.ts
+var SetSimulatorTimeOfDayEvent = class SetSimulatorTimeOfDayEvent extends Event {
+	static {
+		this.type = "setSimulatorTimeOfDay";
+	}
+	constructor(timeOfDay) {
+		super(SetSimulatorTimeOfDayEvent.type, {
+			bubbles: true,
+			composed: true
+		});
+		this.timeOfDay = timeOfDay;
+	}
+};
+var SetSimulatorDayNightEvent = class SetSimulatorDayNightEvent extends Event {
+	static {
+		this.type = "setSimulatorDayNight";
+	}
+	constructor(enabled) {
+		super(SetSimulatorDayNightEvent.type, {
+			bubbles: true,
+			composed: true
+		});
+		this.enabled = enabled;
 	}
 };
 //#endregion
@@ -823,6 +1024,32 @@ var SetSimulatorPlaneTrackingModeEvent = class SetSimulatorPlaneTrackingModeEven
 	}
 };
 //#endregion
+//#region src/simulator/events/SimulatorTouchEvents.ts
+var SetSimulatorTouchJoystickEvent = class SetSimulatorTouchJoystickEvent extends Event {
+	static {
+		this.type = "setSimulatorTouchJoystick";
+	}
+	constructor(enabled) {
+		super(SetSimulatorTouchJoystickEvent.type, {
+			bubbles: true,
+			composed: true
+		});
+		this.enabled = enabled;
+	}
+};
+var SetSimulatorTwoFingerWalkEvent = class SetSimulatorTwoFingerWalkEvent extends Event {
+	static {
+		this.type = "setSimulatorTwoFingerWalk";
+	}
+	constructor(enabled) {
+		super(SetSimulatorTwoFingerWalkEvent.type, {
+			bubbles: true,
+			composed: true
+		});
+		this.enabled = enabled;
+	}
+};
+//#endregion
 //#region src/simulator/handPoses/HandPoses.ts
 let SimulatorHandPose = /* @__PURE__ */ function(SimulatorHandPose) {
 	SimulatorHandPose["NEUTRAL"] = "neutral";
@@ -848,6 +1075,6 @@ const SIMULATOR_HAND_POSE_NAMES = Object.freeze({
 	["victory"]: "Victory"
 });
 //#endregion
-export { deepMerge as _, ShowSimulatorInstructionsEvent as a, SetSimulatorEnvironmentEvent as c, SimulatorOptions as d, Keycodes as f, deepFreeze as g, HAND_JOINT_NAMES as h, SetSimulatorHandPhysicsEvent as i, SIMULATOR_PLANE_TRACKING_MODES as l, Hands as m, SimulatorHandPose as n, SetSimulatorModeEvent as o, Handedness as p, SetSimulatorPlaneTrackingModeEvent as r, SimulatorHandPoseChangeRequestEvent as s, SIMULATOR_HAND_POSE_NAMES as t, SimulatorMode as u };
+export { Hands as C, deepMerge as E, Handedness as S, deepFreeze as T, hasInitialCameraPositionOverride as _, SetSimulatorPlaneTrackingModeEvent as a, DEFAULT_ENVIRONMENTS as b, SetSimulatorModeEvent as c, SimulatorHandPoseChangeRequestEvent as d, SetSimulatorEnvironmentEvent as f, copySimulatorOptionsOverrides as g, SimulatorOptions as h, SetSimulatorTwoFingerWalkEvent as i, SetSimulatorDayNightEvent as l, SimulatorMode as m, SimulatorHandPose as n, SetSimulatorHandPhysicsEvent as o, SIMULATOR_PLANE_TRACKING_MODES as p, SetSimulatorTouchJoystickEvent as r, ShowSimulatorInstructionsEvent as s, SIMULATOR_HAND_POSE_NAMES as t, SetSimulatorTimeOfDayEvent as u, hasNavMeshEyeHeightOverride as v, HAND_JOINT_NAMES as w, EMPTY_SIMULATOR_ENVIRONMENT as x, Keycodes as y };
 
 //# sourceMappingURL=HandPoses.js.map

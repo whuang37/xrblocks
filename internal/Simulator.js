@@ -14,9 +14,9 @@
 * limitations under the License.
 *
 * @file xrblocks.js
-* @version v0.25.0
-* @commitid 1b29031
-* @builddate 2026-11-29T20:44:22.326Z
+* @version v0.26.0
+* @commitid 30281f1
+* @builddate 2026-12-18T18:20:18.477Z
 * @description XR Blocks SDK, built from source with the above commit ID.
 * @agent When using with Gemini to create XR apps, use **Gemini Canvas** mode,
 * and follow rules below:
@@ -43,12 +43,11 @@ physical world space, also add locomotion methods like pinch to teleport.
 or generate from primitive shapes of use vox formats for voxels or
 lego-styles.
 */
-import { K as Script } from "./PanelBackfaceVisibility.js";
+import { J as Script } from "./PanelBackfaceVisibility.js";
 import { Et as WaitFrame, Nt as Interaction, V as callInitWithDependencyInjection, c as SIMULATOR_HAND_POSE_ROTATIONS, h as World, ht as Depth, kt as Registry, l as applySimulatorHandPoseRotationConstraints, mt as Reticle, qt as Options, sr as XRDeviceCamera, st as Input, t as ModelLoader, tt as Physics, u as resolveSimulatorHandPoseRotations } from "./ModelLoader.js";
-import { a as ShowSimulatorInstructionsEvent, c as SetSimulatorEnvironmentEvent, d as SimulatorOptions, f as Keycodes, h as HAND_JOINT_NAMES, i as SetSimulatorHandPhysicsEvent, n as SimulatorHandPose, o as SetSimulatorModeEvent, r as SetSimulatorPlaneTrackingModeEvent, s as SimulatorHandPoseChangeRequestEvent } from "./HandPoses.js";
+import { _ as hasInitialCameraPositionOverride, a as SetSimulatorPlaneTrackingModeEvent, c as SetSimulatorModeEvent, d as SimulatorHandPoseChangeRequestEvent, f as SetSimulatorEnvironmentEvent, h as SimulatorOptions, i as SetSimulatorTwoFingerWalkEvent, l as SetSimulatorDayNightEvent, n as SimulatorHandPose, o as SetSimulatorHandPhysicsEvent, r as SetSimulatorTouchJoystickEvent, s as ShowSimulatorInstructionsEvent, u as SetSimulatorTimeOfDayEvent, v as hasNavMeshEyeHeightOverride, w as HAND_JOINT_NAMES, y as Keycodes } from "./HandPoses.js";
 import { i as disposeObjectTree, l as isWebGPURenderer, r as disposeObjectChildren } from "./ThreeDisposal.js";
 import { n as BaseSimulatorCompositor, t as WebGLDirectCompositor } from "./WebGLDirectCompositor.js";
-import { n as SetSimulatorTimeOfDayEvent, t as SetSimulatorDayNightEvent } from "./SimulatorLightingEvents.js";
 import * as THREE from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -105,6 +104,7 @@ var SimulatorBackgroundVideo = class {
 var WebGLRenderTargetCompositor = class extends BaseSimulatorCompositor {
 	constructor(deps) {
 		super(deps);
+		this.clearColor = new THREE.Color();
 		this.stencilBuffer = deps.stencil;
 		this.virtualSceneRenderTarget = new THREE.WebGLRenderTarget(deps.renderer.domElement.width, deps.renderer.domElement.height, { stencilBuffer: this.stencilBuffer });
 		const virtualSceneMaterial = new THREE.MeshBasicMaterial({
@@ -126,6 +126,8 @@ var WebGLRenderTargetCompositor = class extends BaseSimulatorCompositor {
 			this.virtualSceneFullScreenQuad.material.map = this.virtualSceneRenderTarget.texture;
 		}
 		this.deps.renderer.setRenderTarget(this.virtualSceneRenderTarget);
+		const renderer = this.deps.renderer;
+		renderer.setClearColor(renderer.getClearColor(this.clearColor), renderer.getClearAlpha());
 		this.deps.renderer.clear();
 		this.deps.renderMainScene(renderCamera);
 		this.renderSimulatorScenePass(renderCamera, mainCamera);
@@ -282,6 +284,7 @@ var SimulatorControllerState = class {
 		this.localControllerPositions = [new THREE.Vector3(-.3, -.1, -.3), new THREE.Vector3(.3, -.1, -.3)];
 		this.localControllerOrientations = [new THREE.Quaternion(), new THREE.Quaternion()];
 		this.currentControllerIndex = 0;
+		this.touchJoystick = new THREE.Vector2();
 	}
 };
 //#endregion
@@ -357,6 +360,8 @@ var SimulatorControlMode = class {
 		const cameraRotation = this.camera.quaternion;
 		const downKeys = this.downKeys;
 		this.applyYawRelativeMovement(Number(downKeys.has(D_CODE$1)) - Number(downKeys.has(A_CODE$1)), this.navMesh.constrained ? 0 : Number(downKeys.has(Q_CODE$1)) - Number(downKeys.has(E_CODE$1)), Number(downKeys.has(S_CODE$1)) - Number(downKeys.has(W_CODE$1)), deltaTime);
+		const { touchJoystick } = this.simulatorControllerState;
+		if (touchJoystick.x !== 0 || touchJoystick.y !== 0) this.applyYawRelativeMovement(touchJoystick.x, 0, touchJoystick.y, deltaTime);
 		if (gp.userData.connected && document.hasFocus()) {
 			const [lx, ly, rx, ry] = gp.getAxes();
 			if (lx !== 0 || ly !== 0) this.applyYawRelativeMovement(lx, 0, ly, deltaTime);
@@ -580,12 +585,22 @@ var SimulatorControllerMode = class extends SimulatorControlMode {
 //#endregion
 //#region src/simulator/controlModes/SimulatorUserMode.ts
 const WHEEL_LINE_HEIGHT = 16;
+/** Meters a two-finger drag walks per screen height. */
+const TOUCH_WALK_DISTANCE = 3;
+function isTouch(event) {
+	return !!event && "pointerType" in event && event.pointerType === "touch";
+}
 var SimulatorUserMode = class extends SimulatorControlMode {
+	constructor(..._args) {
+		super(..._args);
+		this.touches = /* @__PURE__ */ new Map();
+	}
 	onModeActivated() {
 		this.disableSimulatorHands();
 		this.input.mouseController.connect();
 	}
 	onModeDeactivated() {
+		this.resetTouches();
 		this.input.mouseController.disconnect();
 	}
 	/**
@@ -597,17 +612,78 @@ var SimulatorUserMode = class extends SimulatorControlMode {
 		super.cycleHandPose(direction);
 	}
 	onPointerDown(event) {
+		if (isTouch(event)) {
+			const startsGesture = this.touches.size === 0;
+			this.touches.set(event.pointerId, {
+				x: event.clientX,
+				y: event.clientY
+			});
+			if (!startsGesture) return;
+			this.primaryTouch = event.pointerId;
+		}
 		if (event.buttons & 1) {
 			this.input.mouseController.updateMousePositionFromEvent(event);
 			this.input.mouseController.callSelectStart();
 		}
 	}
-	onPointerUp() {
+	onPointerUp(event) {
+		if (isTouch(event)) {
+			this.touches.delete(event.pointerId);
+			if (this.touches.size < 2) this.walking = void 0;
+			if (this.touches.size > 0) {
+				if (event.pointerId === this.primaryTouch) {
+					this.primaryTouch = void 0;
+					this.endSelection();
+				}
+				return;
+			}
+		}
+		this.resetTouches();
+		this.endSelection();
+	}
+	endSelection() {
 		if (this.input.mouseController.userData.selected) this.input.mouseController.callSelectEnd();
 	}
+	resetTouches() {
+		this.touches.clear();
+		this.primaryTouch = void 0;
+		this.walking = void 0;
+	}
 	onPointerMove(event) {
+		if (isTouch(event)) {
+			this.onTouchMove(event);
+			return;
+		}
 		this.input.mouseController.updateMousePositionFromEvent(event);
 		if (event.buttons & 2) this.rotateOnPointerMove(event, this.camera.quaternion);
+	}
+	/**
+	* Touch has no right button or keys. A finger dragged from empty space
+	* turns the view, and two fingers walk. A drag that starts on something
+	* interactive stays with it.
+	*/
+	onTouchMove(event) {
+		const last = this.touches.get(event.pointerId);
+		if (!last) return;
+		const movementX = event.clientX - last.x;
+		const movementY = event.clientY - last.y;
+		last.x = event.clientX;
+		last.y = event.clientY;
+		if (this.touches.size > 1) this.walking ??= (this.simulatorOptions?.twoFingerWalk.enabled ?? true) && this.primaryTouch !== void 0 && this.isSelectingNothing();
+		if (this.walking) {
+			const meters = TOUCH_WALK_DISTANCE / ((this.domElement?.clientHeight || window.innerHeight) * this.touches.size);
+			this.applyYawRelativeMovement(movementX * meters, 0, movementY * meters, 1);
+			return;
+		}
+		if (event.pointerId !== this.primaryTouch) return;
+		this.input.mouseController.updateMousePositionFromEvent(event);
+		if (this.isSelectingNothing()) this.rotateOnPointerMove({
+			movementX,
+			movementY
+		}, this.camera.quaternion);
+	}
+	isSelectingNothing() {
+		return this.interaction?.isSelectingNothing(this.input.mouseController) ?? false;
 	}
 	onWheel(event) {
 		let deltaY = event.deltaY;
@@ -747,6 +823,10 @@ function preventDefault(event) {
 function isTextEntry(event) {
 	return [...event.composedPath(), document.activeElement].some((target) => target instanceof HTMLElement && (target.matches("input, textarea, select") || target.isContentEditable));
 }
+function isIgnorablePointerCaptureError(error) {
+	if (typeof error !== "object" || error === null || !("name" in error)) return false;
+	return error.name === "NotFoundError" || error.name === "InvalidStateError";
+}
 var SimulatorControls = class {
 	#enabled;
 	get enabled() {
@@ -769,6 +849,8 @@ var SimulatorControls = class {
 		this.pointerDown = false;
 		this.downKeys = /* @__PURE__ */ new Set();
 		this.simulatorMode = "User";
+		this.previousTouchAction = "";
+		this.claimsTouch = false;
 		this.connected = false;
 		this.initialized = false;
 		this.#enabled = true;
@@ -782,8 +864,7 @@ var SimulatorControls = class {
 			this.userInterface.notifyUserInteraction?.();
 			this.simulatorModeControls.onPointerDown(event);
 			this.pointerDown = true;
-			this.activePointerId = event.pointerId;
-			if (this.simulatorMode !== "PointerLock") this.renderer?.domElement.setPointerCapture?.(event.pointerId);
+			if (this.simulatorMode !== "PointerLock") this.capturePointer(event.pointerId);
 		};
 		this.onPointerUp = (event) => {
 			if (!this.enabled) return;
@@ -795,7 +876,7 @@ var SimulatorControls = class {
 			this.releasePointerCapture(event.pointerId);
 		};
 		this.onLostPointerCapture = (event) => {
-			if (event.pointerId !== this.activePointerId) return;
+			if (this.activePointerId === void 0 || event.pointerId !== this.activePointerId) return;
 			this.activePointerId = void 0;
 			this.endPointerInteraction(event);
 		};
@@ -887,6 +968,7 @@ var SimulatorControls = class {
 		window.addEventListener("blur", this.onBlur);
 		document.addEventListener("visibilitychange", this.onBlur);
 		this.connected = true;
+		this.syncTouchAction();
 	}
 	disconnect() {
 		if (!this.connected) return;
@@ -908,6 +990,7 @@ var SimulatorControls = class {
 		window.removeEventListener("blur", this.onBlur);
 		document.removeEventListener("visibilitychange", this.onBlur);
 		this.connected = false;
+		this.syncTouchAction();
 		this.onBlur();
 	}
 	update() {
@@ -946,6 +1029,21 @@ var SimulatorControls = class {
 			this.downKeys.clear();
 			this.cancelPointerInteraction();
 		}
+		this.syncTouchAction();
+	}
+	/**
+	* Claims touch on the canvas while the controls handle input. Otherwise the
+	* browser turns touch drags into panning and cancels them.
+	*/
+	syncTouchAction() {
+		const domElement = this.renderer?.domElement;
+		const claim = this.connected && this.#enabled;
+		if (!domElement || claim === this.claimsTouch) return;
+		if (claim) {
+			this.previousTouchAction = domElement.style.touchAction;
+			domElement.style.touchAction = "none";
+		} else domElement.style.touchAction = this.previousTouchAction;
+		this.claimsTouch = claim;
 	}
 	cancelPointerInteraction() {
 		if (!this.pointerDown && this.activePointerId === void 0) return;
@@ -955,6 +1053,17 @@ var SimulatorControls = class {
 	endPointerInteraction(event) {
 		this.simulatorModeControls.onPointerUp(event);
 		this.pointerDown = false;
+	}
+	capturePointer(pointerId) {
+		if (!Number.isFinite(pointerId)) return;
+		const domElement = this.renderer?.domElement;
+		if (!domElement?.setPointerCapture) return;
+		try {
+			domElement.setPointerCapture(pointerId);
+			this.activePointerId = pointerId;
+		} catch (error) {
+			if (!isIgnorablePointerCaptureError(error)) throw error;
+		}
 	}
 	releasePointerCapture(pointerId = this.activePointerId) {
 		if (pointerId === void 0) return;
@@ -1678,12 +1787,31 @@ const BUTTON_NAMES = {
 function btnName(index) {
 	return BUTTON_NAMES[index] ?? `Btn ${index}`;
 }
+/** Whether the primary pointer is a finger. */
+function isTouchscreen() {
+	return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+}
+/** Whether any pointer is a finger, including on a mouse-first laptop. */
+function hasTouchscreen() {
+	return typeof matchMedia === "function" && matchMedia("(any-pointer: coarse)").matches || typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+}
+/** Hands mode moves the hand rather than the camera, so the stick can't walk. */
+const TOUCH_JOYSTICK_HIDDEN_MODES = ["Hands"];
 var SimulatorInterface = class {
 	constructor(simulatorElementsLoader = loadSimulatorElements) {
 		this.simulatorElementsLoader = simulatorElementsLoader;
 		this.elements = [];
 		this.interfaceVisible = true;
+		this.touchJoystickWanted = false;
+		this.touchSeen = false;
+		this.simulatorMode = "User";
 		this.hasUserInteracted = false;
+		this.onFirstTouch = (event) => {
+			if (event.pointerType !== "touch") return;
+			document.removeEventListener("pointerdown", this.onFirstTouch, { capture: true });
+			this.touchSeen = true;
+			this.syncTouchJoystick();
+		};
 		this.onGamepadConnected = () => {
 			const gp = this.gamepadController;
 			if (!gp || gp.hasShownToast) return;
@@ -1704,6 +1832,7 @@ var SimulatorInterface = class {
 		if (setEnvironment) this.createSimulatorSettingsPanel(simulatorOptions, simulatorControls, setEnvironment, handPhysicsAvailable, lighting, planeTracking);
 		this.showGeminiLivePanel(simulatorOptions);
 		this.createHandPosePanel(simulatorOptions, simulatorHands);
+		this.createTouchJoystick(simulatorOptions, simulatorControls);
 		this.createOverlayInstructions(simulatorOptions, simulatorControls.simulatorMode);
 		this.simulatorHands = simulatorHands;
 		simulatorHands.onHandednessChanged = (handedness) => {
@@ -1727,6 +1856,10 @@ var SimulatorInterface = class {
 			settingsElement.instructionsEnabled = simulatorOptions.instructions.enabled;
 			settingsElement.handPhysicsAvailable = handPhysicsAvailable;
 			settingsElement.handPhysicsEnabled = simulatorOptions.handPhysics.enabled;
+			settingsElement.touchJoystickAvailable = simulatorOptions.touchJoystick.enabled && hasTouchscreen();
+			settingsElement.touchJoystickEnabled = settingsElement.touchJoystickAvailable;
+			settingsElement.twoFingerWalkAvailable = hasTouchscreen() && simulatorOptions.twoFingerWalk.enabled;
+			settingsElement.twoFingerWalkEnabled = settingsElement.twoFingerWalkAvailable;
 			this.settingsElement = settingsElement;
 			this.syncLightingState();
 			this.syncPlaneTrackingState();
@@ -1758,6 +1891,18 @@ var SimulatorInterface = class {
 			});
 			settingsElement.addEventListener(SetSimulatorHandPhysicsEvent.type, (event) => {
 				if (event instanceof SetSimulatorHandPhysicsEvent) simulatorOptions.handPhysics.enabled = event.enabled;
+			});
+			settingsElement.addEventListener(SetSimulatorTouchJoystickEvent.type, (event) => {
+				if (event instanceof SetSimulatorTouchJoystickEvent) {
+					this.touchJoystickWanted = event.enabled;
+					this.syncTouchJoystick();
+				}
+			});
+			settingsElement.addEventListener(SetSimulatorTwoFingerWalkEvent.type, (event) => {
+				if (event instanceof SetSimulatorTwoFingerWalkEvent) {
+					simulatorOptions.twoFingerWalk.enabled = event.enabled;
+					if (this.overlayInstructionsElement) this.overlayInstructionsElement.twoFingerWalk = event.enabled;
+				}
 			});
 			settingsElement.addEventListener(SetSimulatorPlaneTrackingModeEvent.type, (event) => {
 				if (event instanceof SetSimulatorPlaneTrackingModeEvent && planeTracking) Promise.resolve(planeTracking.setMode(event.mode)).then(() => {
@@ -1820,11 +1965,38 @@ var SimulatorInterface = class {
 			this.elements.push(handsPanelElement);
 		}
 	}
+	createTouchJoystick(simulatorOptions, simulatorControls) {
+		this.simulatorControls = simulatorControls;
+		this.simulatorMode = simulatorControls.simulatorMode;
+		this.touchJoystickWanted = simulatorOptions.touchJoystick.enabled && hasTouchscreen();
+		this.touchSeen = isTouchscreen();
+		if (this.touchJoystickWanted && !this.touchSeen) document.addEventListener("pointerdown", this.onFirstTouch, { capture: true });
+		this.syncTouchJoystick();
+	}
+	/** Shows the joystick only where it can walk, and keeps the hint in step. */
+	syncTouchJoystick() {
+		const shown = this.touchJoystickWanted && this.touchSeen && !TOUCH_JOYSTICK_HIDDEN_MODES.includes(this.simulatorMode);
+		if (this.overlayInstructionsElement) this.overlayInstructionsElement.touchJoystick = shown;
+		if (!shown) {
+			this.touchJoystickElement?.remove();
+			this.touchJoystickElement = void 0;
+			return;
+		}
+		if (this.touchJoystickElement || !this.simulatorOptions) return;
+		const joystick = document.createElement(this.simulatorOptions.touchJoystick.element);
+		joystick.axes = this.simulatorControls.simulatorControllerState.touchJoystick;
+		if (!this.interfaceVisible) joystick.style.display = "none";
+		document.body.appendChild(joystick);
+		this.elements.push(joystick);
+		this.touchJoystickElement = joystick;
+	}
 	createOverlayInstructions(simulatorOptions, simulatorMode) {
 		if (simulatorOptions.instructions.enabled && simulatorOptions.instructions.overlayEnabled) {
 			this.overlayInstructionsElement?.remove();
 			const element = document.createElement(simulatorOptions.instructions.overlayElement);
 			element.simulatorMode = simulatorMode;
+			element.touchJoystick = !!this.touchJoystickElement;
+			element.twoFingerWalk = simulatorOptions.twoFingerWalk.enabled;
 			element.visible = false;
 			document.body.appendChild(element);
 			this.overlayInstructionsElement = element;
@@ -1872,6 +2044,8 @@ var SimulatorInterface = class {
 	}
 	setSimulatorMode(mode) {
 		if (this.overlayInstructionsElement) this.overlayInstructionsElement.simulatorMode = mode;
+		this.simulatorMode = mode;
+		this.syncTouchJoystick();
 	}
 	clearOverlayTimers() {
 		if (this.overlayFadeInTimer !== void 0) {
@@ -1893,8 +2067,9 @@ var SimulatorInterface = class {
 		for (const element of this.elements) element.style.display = "";
 		this.interfaceVisible = true;
 	}
+	/** Returns whether the simulator overlay UI elements are currently visible. */
 	getInterfaceVisible() {
-		return !this.interfaceVisible;
+		return this.interfaceVisible;
 	}
 	toggleInterfaceVisible() {
 		if (this.interfaceVisible) this.hideUiElements();
@@ -1911,6 +2086,9 @@ var SimulatorInterface = class {
 		this.clearOverlayTimers();
 		this.overlayInstructionsElement?.remove();
 		this.overlayInstructionsElement = void 0;
+		this.touchJoystickElement = void 0;
+		document.removeEventListener("pointerdown", this.onFirstTouch, { capture: true });
+		this.simulatorControls = void 0;
 		this.simulatorOptions = void 0;
 		this.settingsElement = void 0;
 		this.lighting = void 0;
@@ -1988,7 +2166,6 @@ var SimulatorNavMesh = class {
 		this.zoneId = DEFAULT_ZONE_ID;
 		this.groupId = null;
 		this.currentNode = null;
-		this.eyeHeight = 1.5;
 		this.debugVisualizationVisible = false;
 		this.debugVisualization.name = "Simulator Navmesh Visualization";
 		this.debugVisualization.raycast = () => {};
@@ -2006,7 +2183,7 @@ var SimulatorNavMesh = class {
 	async prepareEnvironment(manifest, options) {
 		const prepared = {
 			enabled: options.navMesh.enabled,
-			eyeHeight: options.navMesh.eyeHeight
+			eyeHeight: hasNavMeshEyeHeightOverride(options) ? options.navMesh.eyeHeight : void 0
 		};
 		if (!(prepared.enabled || options.navMesh.showDebugVisualizations)) return prepared;
 		if (!manifest.navMeshPath) {
@@ -2050,13 +2227,20 @@ var SimulatorNavMesh = class {
 	}
 	commitEnvironment(prepared) {
 		this.enabled = prepared.enabled;
-		this.eyeHeight = prepared.eyeHeight;
+		this.configuredEyeHeight = prepared.eyeHeight;
 		this.pathfinding = prepared.pathfinding;
 		this.zone = prepared.zone;
 		this.ready = !!prepared.pathfinding;
 		this.groupId = null;
 		this.currentNode = null;
 		this.setDebugGeometry(prepared.debugGeometry);
+	}
+	/** Sets the fallback eye height used when `options.navMesh.eyeHeight` is unset. */
+	setDefaultEyeHeight(eyeHeight) {
+		this.defaultEyeHeight = eyeHeight;
+	}
+	resolveEyeHeight(cameraY) {
+		return this.configuredEyeHeight ?? this.defaultEyeHeight ?? cameraY;
 	}
 	dispose() {
 		this.setDebugGeometry();
@@ -2101,10 +2285,11 @@ var SimulatorNavMesh = class {
 			camera.position.copy(desiredCameraPosition);
 			return;
 		}
+		const eyeHeight = this.resolveEyeHeight(camera.position.y);
 		startGroundPosition.copy(camera.position);
-		startGroundPosition.y -= this.eyeHeight;
+		startGroundPosition.y -= eyeHeight;
 		desiredGroundPosition.copy(desiredCameraPosition);
-		desiredGroundPosition.y -= this.eyeHeight;
+		desiredGroundPosition.y -= eyeHeight;
 		if (this.groupId === null || this.currentNode === null) {
 			this.groupId = this.pathfinding.getGroup(this.zoneId, startGroundPosition);
 			if (this.groupId === null) {
@@ -2119,12 +2304,12 @@ var SimulatorNavMesh = class {
 			return;
 		}
 		this.currentNode = this.pathfinding.clampStep(startGroundPosition, desiredGroundPosition, this.currentNode, this.zoneId, this.groupId, clampedGroundPosition);
-		camera.position.set(clampedGroundPosition.x, clampedGroundPosition.y + this.eyeHeight, clampedGroundPosition.z);
+		camera.position.set(clampedGroundPosition.x, clampedGroundPosition.y + eyeHeight, clampedGroundPosition.z);
 	}
 	findPathTo(startCameraPosition, targetGroundPosition) {
 		if (!this.constrained || !this.pathfinding) return null;
 		const start = startGroundPosition.copy(startCameraPosition);
-		start.y -= this.eyeHeight;
+		start.y -= this.resolveEyeHeight(startCameraPosition.y);
 		const groupId = this.getGroup(start);
 		if (groupId === null) return null;
 		return this.pathfinding.findPath(start, targetGroundPosition, this.zoneId, groupId);
@@ -2132,7 +2317,7 @@ var SimulatorNavMesh = class {
 	findRandomPathFrom(startCameraPosition) {
 		if (!this.constrained || !this.pathfinding || !this.zone) return null;
 		const start = startGroundPosition.copy(startCameraPosition);
-		start.y -= this.eyeHeight;
+		start.y -= this.resolveEyeHeight(startCameraPosition.y);
 		const groupId = this.getGroup(start);
 		if (groupId === null) return null;
 		for (let i = 0; i < RANDOM_PATH_SAMPLE_ATTEMPTS; i++) {
@@ -2654,11 +2839,16 @@ var SimulatorUser = class extends Script {
 	isOnJourneyId(id) {
 		return id == this.journeyId;
 	}
+	/**
+	* Runs each action sequentially, awaiting dependency-injected `init()` before
+	* `play()`. Rejects if an action declares a missing required dependency.
+	*/
 	async loadJourney(actions) {
 		console.log("Load journey");
 		const currentJourneyId = ++this.journeyId;
 		for (let i = 0; this.isOnJourneyId(currentJourneyId) && i < actions.length; ++i) {
-			callInitWithDependencyInjection(actions[i], this.registry, void 0);
+			await callInitWithDependencyInjection(actions[i], this.registry, void 0);
+			if (!this.isOnJourneyId(currentJourneyId)) break;
 			await actions[i].play({
 				simulatorUser: this,
 				journeyId: currentJourneyId,
@@ -2736,10 +2926,12 @@ const MANIFEST_KEYS = /* @__PURE__ */ new Set([
 	"position",
 	"quaternion",
 	"scale",
+	"initialCameraPose",
 	"locations",
 	"objects",
 	"lighting"
 ]);
+const CAMERA_POSE_KEYS = /* @__PURE__ */ new Set(["position", "quaternion"]);
 const LOCATION_KEYS = /* @__PURE__ */ new Set(["description", "position"]);
 const OBJECT_KEYS = /* @__PURE__ */ new Set([
 	"id",
@@ -2783,6 +2975,19 @@ function parsePhysics(value, location) {
 	if (value === void 0 || value === false) return false;
 	if (value !== "fixed" && value !== "dynamic") throw new Error(`${location}: expected false, 'fixed', or 'dynamic'.`);
 	return value;
+}
+function parseCameraPose(value) {
+	if (value === void 0) return void 0;
+	const location = "manifest.initialCameraPose";
+	if (!isRecord(value)) throw new Error(`${location}: expected an object.`);
+	assertKnownKeys(value, CAMERA_POSE_KEYS, location);
+	const position = parseTuple(value.position, 3, `${location}.position`);
+	const quaternion = parseTuple(value.quaternion, 4, `${location}.quaternion`);
+	if (quaternion && quaternion.every((component) => component === 0)) throw new Error(`${location}.quaternion: expected a non-zero quaternion.`);
+	return {
+		position,
+		quaternion
+	};
 }
 function parseLocations(value) {
 	if (value === void 0) return void 0;
@@ -2874,6 +3079,7 @@ function parseSimulatorSceneManifest(value, manifestUrl) {
 			position: parseTuple(value.position, 3, "manifest.position"),
 			quaternion,
 			scale,
+			initialCameraPose: parseCameraPose(value.initialCameraPose),
 			locations: parseLocations(value.locations),
 			objects: objects.map((object) => ({
 				...object,
@@ -2930,6 +3136,7 @@ var SimulatorEnvironmentManager = class {
 		this.dayNight = void 0;
 		const generation = ++this.generation;
 		const manifest = await loadSimulatorSceneManifest(environment.manifestPath);
+		if (generation !== this.generation) return false;
 		const { root, objects: objectsGroup } = this.simulatorScene.createEnvironmentRoot(manifest);
 		let gltf;
 		let roomGeometry;
@@ -2969,7 +3176,7 @@ var SimulatorEnvironmentManager = class {
 				roomGeometry?.dispose();
 				preparedNavMesh.debugGeometry?.dispose();
 				disposeObjectTree(root);
-				return;
+				return false;
 			}
 			const previousRoot = this.simulatorScene.environmentRoot;
 			this.disposeRoomPhysics();
@@ -2988,6 +3195,7 @@ var SimulatorEnvironmentManager = class {
 			this.manifest = manifest;
 			this.onEnvironmentChanged?.(generation);
 			if (previousRoot) disposeObjectTree(previousRoot);
+			return true;
 		} catch (error) {
 			roomGeometry?.dispose();
 			if (root !== this.simulatorScene.environmentRoot) disposeObjectTree(root);
@@ -3877,10 +4085,10 @@ var Simulator = class extends Script {
 		this.displayFov.apply();
 		this.mainScene = scene;
 		this.registry = registry;
+		registry.register(this.navMesh);
 		this.world = world;
 		this.simulatorScene.add(this.navMesh.debugVisualization);
 		this.navMesh.showDebugVisualizations(this.options.navMesh.showDebugVisualizations);
-		camera.position.copy(this.options.initialCameraPosition);
 		if (deviceCamera && !this.simulatorCamera && this.options.deviceCamera.enabled) {
 			this.simulatorCamera = new SimulatorCamera(renderer);
 			this.simulatorCamera.init();
@@ -3910,7 +4118,8 @@ var Simulator = class extends Script {
 		});
 		const initialEnvironment = this.options.environments[this.options.activeEnvironmentIndex];
 		if (!initialEnvironment) throw new Error(`Simulator environment index ${this.options.activeEnvironmentIndex} does not exist.`);
-		await this.environment.setEnvironment(initialEnvironment);
+		if (!await this.environment.setEnvironment(initialEnvironment) || this.disposed) return;
+		this.applyInitialCameraPose(this.activeEnvironmentManifest);
 		await this.environment.resolveEnvironmentNames(this.options.environments);
 		await this.userInterface.init(simulatorOptions, this.controls, this.hands, input, this.activateEnvironment.bind(this), !!this.simulatorPhysics, {
 			isAvailable: () => !!this.activeEnvironmentManifest?.lighting,
@@ -3958,20 +4167,34 @@ var Simulator = class extends Script {
 		this.initialized = true;
 		this.userInterface.startOverlayInstructionsTimer(this.options, this.controls.simulatorMode);
 	}
-	async setEnvironment(nameOrPath, manifestPath) {
-		await this.activateEnvironment(manifestPath ? {
+	async setEnvironment(nameOrPath, manifestPathOrOptions, options) {
+		const environment = typeof manifestPathOrOptions === "string" ? {
 			name: nameOrPath,
-			manifestPath
-		} : { manifestPath: nameOrPath });
+			manifestPath: manifestPathOrOptions
+		} : { manifestPath: nameOrPath };
+		const resolvedOptions = typeof manifestPathOrOptions === "string" ? options : manifestPathOrOptions;
+		await this.activateEnvironment(environment, resolvedOptions);
 	}
-	async activateEnvironment(environment) {
+	async activateEnvironment(environment, { resetCameraPose = false } = {}) {
 		if (!this.initialized || !this.environment) throw new Error("Simulator is not initialized.");
 		const index = this.options.environments.findIndex((candidate) => candidate.manifestPath === environment.manifestPath);
 		if (index !== -1) this.options.activeEnvironmentIndex = index;
-		await this.environment.setEnvironment(environment);
+		if (!await this.environment.setEnvironment(environment) || this.disposed) return;
+		if (resetCameraPose) this.applyInitialCameraPose(this.activeEnvironmentManifest);
 		await this.syncPlaneTrackingState({ resetTracker: false });
+		if (this.disposed) return;
 		this.userInterface.syncLightingState();
 		this.userInterface.syncPlaneTrackingState();
+	}
+	applyInitialCameraPose(manifest) {
+		const manifestPose = manifest?.initialCameraPose;
+		if (hasInitialCameraPositionOverride(this.options)) this.mainCamera.position.copy(this.options.initialCameraPosition);
+		else if (manifestPose?.position) this.mainCamera.position.fromArray(manifestPose.position);
+		else this.mainCamera.position.copy(this.options.initialCameraPosition);
+		if (manifestPose?.quaternion) this.mainCamera.quaternion.fromArray(manifestPose.quaternion).normalize();
+		else this.mainCamera.quaternion.identity();
+		this.mainCamera.updateMatrixWorld(true);
+		this.navMesh.setDefaultEyeHeight(this.mainCamera.position.y);
 	}
 	/** Current simulator plane tracking mode (`'auto'`, `'hardcoded'`, or `'realistic'`). */
 	get planeTrackingMode() {
@@ -4090,6 +4313,10 @@ var Simulator = class extends Script {
 				const displayFov = this.displayFov;
 				this.displayFov = void 0;
 				displayFov?.dispose();
+			},
+			() => {
+				if (this.registry?.get(SimulatorNavMesh) === this.navMesh) this.registry.unregister(SimulatorNavMesh);
+				this.registry = void 0;
 			},
 			() => this.controls.dispose(),
 			() => this.userInterface.dispose(),
